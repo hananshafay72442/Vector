@@ -5,10 +5,11 @@
 namespace satellite::authentication
 {
 
-User::User(QUuid id, QString name, QString email)
+User::User(QUuid id, QString name, QString email, QString passwordHash)
     : m_id(std::move(id)),
       m_name(std::move(name)),
-      m_email(std::move(email))
+      m_email(std::move(email)),
+      m_passwordHash(std::move(passwordHash))
 {
 }
 

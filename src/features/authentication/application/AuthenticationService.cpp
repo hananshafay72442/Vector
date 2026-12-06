@@ -41,6 +41,9 @@ AuthenticationResult AuthenticationService::registerUser(
 
         auto passwordHash = m_passwordHasher.hashPassword(password);
 
+        if (!passwordHash)
+            return {AuthenticationStatus::PasswordHashingFailed};
+
         User user(
             QUuid::createUuid(),
             std::move(name),

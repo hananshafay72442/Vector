@@ -52,6 +52,10 @@ qt_add_qml_module(appSatelliteManagementSystem
     VERSION 1.0
     QML_FILES
         src/ui/Main.qml
+        src/features/authentication/presentation/qml/LoginPage.qml
+    SOURCES
+        src/features/authentication/presentation/cpp/AuthViewModel.cpp
+        src/features/authentication/presentation/cpp/AuthViewModel.h
 )
 
 set_target_properties(appSatelliteManagementSystem PROPERTIES
