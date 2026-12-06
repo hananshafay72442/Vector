@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import TaskManager
+import SatelliteManagementSystem
 
 ApplicationWindow {
     width: 640
@@ -10,3 +10,4 @@ ApplicationWindow {
     visible: true
     title: qsTr("Satellite Management System")
 }
+

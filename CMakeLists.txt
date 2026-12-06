@@ -1,22 +1,57 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 
 project(SatelliteManagementSystem VERSION 0.1 LANGUAGES CXX)
 
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
 
+set(LIBSODIUM_ROOT "" CACHE PATH "libsodium installation directory")
+
+find_path(LIBSODIUM_INCLUDE_DIR sodium.h
+    PATHS "${LIBSODIUM_ROOT}/include"
+    NO_DEFAULT_PATH
+)
+
+find_file(LIBSODIUM_STATIC_LIBRARY
+    NAMES libsodium.a
+    PATHS "${LIBSODIUM_ROOT}/lib"
+    NO_DEFAULT_PATH
+)
+
+if(NOT LIBSODIUM_INCLUDE_DIR OR NOT LIBSODIUM_STATIC_LIBRARY)
+    message(FATAL_ERROR "Could not find libsodium installation.")
+endif()
+
+add_library(libsodium::libsodium STATIC IMPORTED)
+
+set_target_properties(libsodium::libsodium PROPERTIES
+    IMPORTED_LOCATION "${LIBSODIUM_STATIC_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${LIBSODIUM_INCLUDE_DIR}"
+)
+
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(appSatelliteManagementSystem
-    main.cpp
+    src/main.cpp
+    src/features/authentication/domain/User.h
+    src/features/authentication/domain/User.cpp
+    src/features/authentication/application/IUserRepository.h
+    src/features/authentication/application/IPasswordHasher.h
+    src/features/authentication/application/AuthenticationService.h
+    src/features/authentication/application/AuthenticationService.cpp
+    src/features/authentication/infrastructure/persistence/JsonUserRepository.h
+    src/features/authentication/infrastructure/persistence/JsonUserRepository.cpp
+    src/features/authentication/infrastructure/security/Argon2idPasswordHasher.h
+    src/features/authentication/infrastructure/security/Argon2idPasswordHasher.cpp
 )
 
 qt_add_qml_module(appSatelliteManagementSystem
     URI SatelliteManagementSystem
     VERSION 1.0
     QML_FILES
-        Main.qml
+        src/ui/Main.qml
 )
 
 set_target_properties(appSatelliteManagementSystem PROPERTIES
@@ -27,7 +62,12 @@ set_target_properties(appSatelliteManagementSystem PROPERTIES
 )
 
 target_link_libraries(appSatelliteManagementSystem
-    PRIVATE Qt6::Quick
+    PRIVATE
+        Qt6::Quick
+        libsodium::libsodium
+)
+target_include_directories(appSatelliteManagementSystem
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 include(GNUInstallDirs)
