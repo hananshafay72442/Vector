@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layoutsdddd
+import QtQuick.Layouts
 
 ApplicationWindow {
     id: root

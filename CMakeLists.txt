@@ -53,6 +53,7 @@ qt_add_qml_module(appSatelliteManagementSystem
     QML_FILES
         src/ui/Main.qml
         src/features/authentication/presentation/qml/LoginPage.qml
+        src/features/authentication/presentation/qml/RegistrationPage.qml
     SOURCES
         src/features/authentication/presentation/cpp/AuthViewModel.cpp
         src/features/authentication/presentation/cpp/AuthViewModel.h
