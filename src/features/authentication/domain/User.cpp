@@ -4,7 +4,6 @@
 
 namespace satellite::authentication
 {
-
 User::User(QUuid id, QString name, QString email, QString passwordHash)
     : m_id(std::move(id)),
       m_name(std::move(name)),
@@ -32,5 +31,4 @@ const QString& User::passwordHash() const noexcept
 {
     return m_passwordHash;
 }
-
 }

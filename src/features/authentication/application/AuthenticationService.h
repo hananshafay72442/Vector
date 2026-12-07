@@ -5,7 +5,6 @@
 
 namespace satellite::authentication
 {
-
 enum class AuthenticationStatus
 {
     Success,
@@ -34,6 +33,7 @@ class AuthenticationService
 public:
     AuthenticationService(IUserRepository& userRepository, const IPasswordHasher& passwordHasher);
 
+    // Authentication Functions
     AuthenticationResult registerUser(
         QString name,
         QString email,
@@ -48,5 +48,4 @@ private:
     IUserRepository& m_userRepository;
     const IPasswordHasher& m_passwordHasher;
 };
-
 }

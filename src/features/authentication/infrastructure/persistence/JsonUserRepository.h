@@ -4,7 +4,6 @@
 
 namespace satellite::authentication
 {
-
 class JsonUserRepository final : public IUserRepository
 {
 public:
@@ -19,5 +18,4 @@ public:
 private:
     QString m_filePath;
 };
-
 }

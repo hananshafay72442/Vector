@@ -5,7 +5,6 @@
 
 namespace satellite::authentication
 {
-
 AuthenticationService::AuthenticationService(
     IUserRepository& userRepository,
     const IPasswordHasher& passwordHasher
@@ -33,7 +32,6 @@ AuthenticationResult AuthenticationService::registerUser(
     if (password.isEmpty())
         return {AuthenticationStatus::InvalidPassword};
 
-
     try
     {
         if (m_userRepository.findByEmail(email))
@@ -53,7 +51,6 @@ AuthenticationResult AuthenticationService::registerUser(
 
         if (!m_userRepository.add(user))
             return {AuthenticationStatus::StorageError};
-
 
         return {AuthenticationStatus::Success, std::move(user)};
     }
@@ -94,5 +91,4 @@ AuthenticationResult AuthenticationService::login(
         return {AuthenticationStatus::StorageError};
     }
 }
-
 }

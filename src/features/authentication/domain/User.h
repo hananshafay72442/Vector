@@ -5,7 +5,6 @@
 
 namespace satellite::authentication
 {
-
 class User
 {
 public:
@@ -22,5 +21,4 @@ private:
     QString m_email;
     QString m_passwordHash;
 };
-
 }

@@ -7,7 +7,6 @@
 
 namespace satellite::authentication
 {
-
 class IUserRepository
 {
 public:
@@ -17,5 +16,4 @@ public:
 
     virtual bool add(const User& user) = 0;
 };
-
 }

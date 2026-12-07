@@ -8,7 +8,6 @@
 
 namespace satellite::authentication
 {
-
 class AuthViewModel final : public QObject
 {
     Q_OBJECT
@@ -64,5 +63,4 @@ private:
 
     bool m_authenticated = false;
 };
-
 }

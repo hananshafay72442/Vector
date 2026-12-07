@@ -5,7 +5,6 @@
 
 namespace satellite::authentication
 {
-
 class IPasswordHasher
 {
 public:
@@ -20,5 +19,4 @@ public:
         const QString& passwordHash
     ) const = 0;
 };
-
 }

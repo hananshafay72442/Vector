@@ -4,7 +4,6 @@
 
 namespace satellite::authentication
 {
-
 AuthViewModel::AuthViewModel(
     AuthenticationService& authenticationService,
     QObject* parent
@@ -13,7 +12,6 @@ AuthViewModel::AuthViewModel(
       m_authenticationService(authenticationService)
 {
 }
-
 
 // Property getters
 QString AuthViewModel::errorMessage() const
@@ -74,7 +72,6 @@ bool AuthViewModel::registerUser(
 }
 
 // Login
-
 bool AuthViewModel::login(
     const QString& email,
     const QString& password

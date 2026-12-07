@@ -1,341 +1,78 @@
-# Satellite Operations Management System
+## Name
 
-## 1. Project Overview
+**Satellite Management System** — a Qt desktop app for managing a small satellite fleet and triaging simulated alerts.
 
-A small desktop application for an organisation that manages a limited
-number of satellites.
+## Authentication
 
-The application will let users maintain satellite records, monitor
-simulated satellite data, schedule operations, issue simulated commands,
-and review alerts.
+- Reuse the existing registration, login, and logout. Require login to open the satellite catalog or alert queue.
 
-This is a **simulation and management application**. It will not connect
-to real satellites or transmit real commands.
+## Satellite CRUD
 
-## 2. Project Goals
+### Fields
 
--   Build a complete but manageable Qt desktop application.
--   Use **C++** for application logic and custom data structures.
--   Use **QML** for the user interface.
--   Use **MySQL** for persistent storage.
--   Practise BST, Stack, and Queue through useful application features.
--   Keep the modules connected instead of making unrelated screens.
+| Field | What to store |
+| --- | --- |
+| Catalog ID | Unique, fixed identifier, such as `SAT-001` |
+| Name | Satellite display name |
+| Launch date | Date the satellite was launched |
+| Orbit type | LEO, MEO, or GEO |
+| Status | Active (in service) or inactive (out of service) |
 
-## 3. Main Users
+- **LEO (Low Earth Orbit)** is close to Earth, typically below 2,000 km.
+- **MEO (Medium Earth Orbit)** lies between LEO and GEO. Navigation satellites often use it.
+- **GEO (Geostationary Orbit)** is about 35,786 km above the equator. A satellite there appears to stay over the same spot. [ESA guide to orbit types](https://www.esa.int/ga/articles/about-us/directorates/space-transportation/types-of-orbits)
 
-The application is intended for a small satellite-operating organisation
-or a university satellite research team.
+### Operations
 
-For this version, assume one organisation and a small fleet of simulated
-satellites. A full multi-organisation or multi-user permission system is
-outside the initial scope.
+1. **Create** a record. Require all fields, a valid launch date, and a unique catalog ID.
+2. **Read** records in catalog ID order. Search by exact ID and open the matching record.
+3. **Update** the name, launch date, orbit type, or status. Apply the same validation.
+4. **Delete** a record after confirmation.
 
-## 4. Functional Requirements
+### Data structure — Binary Search Tree (BST)
 
-### 4.1 Dashboard
+Each node in the custom C++ BST holds a satellite record. Compare records by their fixed catalog IDs using string order. Smaller IDs go in the left subtree, and larger IDs go in the right subtree.
 
-The dashboard should show:
+| Catalog action | How to use the BST |
+| --- | --- |
+| Search by ID | Start at the root. Go left for a smaller ID or right for a larger one. Stop when the ID matches or the branch ends. |
+| List satellites | Visit the left subtree, the current node, then the right subtree. This in-order traversal returns records in ID order. |
+| Create | Follow the search path to an empty branch and insert there. A matching ID means the record already exists. |
+| Update | Find the node by ID and change its editable fields. Its fixed ID keeps the node in the same position. |
+| Delete | Remove a leaf directly. For one child, replace the node with that child. For two children, replace the node’s record with the smallest record in its right subtree, then remove that successor node. |
 
--   Total number of registered satellites.
--   Number of satellites by status (for example: Operational, Warning,
-    Offline).
--   Recent alerts.
--   Upcoming operations.
--   A short overview of recent command activity.
+**Startup and saves.** Save the catalog to persistent storage. On startup, load the saved records, sort them by ID, and build the tree by picking the middle record as the root, then repeating for each half. During CRUD, apply changes to the tree only after the save succeeds.
 
-Selecting a satellite, alert, or operation should open its relevant
-details.
+**Example.** With `SAT-005` at the root, `SAT-003` on the left, and `SAT-007` on the right, searching for `SAT-007` visits just two nodes. Listing the catalog visits `SAT-003` → `SAT-005` → `SAT-007`.
 
-### 4.2 Satellite Management
+Search, insertion, and deletion take **O(h)** for tree height `h`. That is **O(log n)** when the tree is balanced and **O(n)** if it becomes a chain. Listing takes **O(n)** because it visits every record.
 
-Users should be able to:
+## Telemetry Events — Mission Control Alert Triage
 
--   Add a satellite.
--   View all registered satellites.
--   Search for a satellite by its ID.
--   View a satellite's full details.
--   Edit satellite information.
--   Delete a satellite, subject to any required checks.
+Telemetry is satellite status data, such as battery level or communication status. The operator picks a satellite and triggers a simulated event.
 
-Each satellite should have at least:
+| Event | Reading shown in satellite details | Severity |
+| --- | --- | --- |
+| Low Battery | Battery drops to 15% | Warning |
+| Signal Loss | Communication goes offline | Critical |
+| Signal Restored | Communication comes online | Info |
 
--   Unique satellite ID.
--   Name.
--   Launch date.
--   Operational status.
--   Battery level.
--   Temperature.
--   Signal strength.
--   Communication status.
+1. Update the selected reading and queue an alert with the satellite ID and name, event, severity, and creation time. Keep the latest simulated readings and pending alerts in memory. Show “No reading yet” until a value is simulated.
+2. Show the next alert and the pending count.
+3. Acknowledge the displayed alert to remove it. Show the next alert or an empty state.
 
-Orbital details can be kept simple for this version. Real orbital
-calculations are not required.
+### Data structure — Max-heap
 
-### 4.3 Satellite Monitoring
+Implement an array-backed priority queue in C++. Higher severity comes first. Break ties by insertion order. The root gives the next alert in **O(1)**. Adding an alert or removing the root takes **O(log n)**.
 
-The application should generate **simulated telemetry readings** for
-each satellite.
+**Demo** — Add Low Battery for A, then Signal Loss for B and C. Acknowledge them in order **B → C → A**.
 
-At minimum, simulate:
+## Technical setup
 
--   Battery level.
--   Temperature.
--   Signal strength.
--   Communication status.
+Use Qt 6 and CMake, QML for the interface, and C++20 for application logic and data structures.
 
-Users should be able to:
+## Three-day plan
 
--   View the latest readings for each satellite.
--   See readings update periodically while the application is running.
--   View a simple history of stored readings.
--   Identify readings that cross configured warning limits.
-
-The generated values should be clearly treated as simulated data.
-
-### 4.4 Operation Scheduling
-
-Users should be able to:
-
--   Create an operation for a selected satellite.
--   Set its name, description, and scheduled date/time.
--   View upcoming and previous operations.
--   Edit or cancel an operation that has not been completed.
--   Mark an operation as completed or failed.
-
-Example operation types:
-
--   Capture imagery.
--   Collect telemetry.
--   Communication session.
--   System check.
-
-For this small version, operations can be scheduled and processed inside
-the application. Real satellite pass predictions are not required.
-
-### 4.5 Command Centre
-
-Users should be able to create simulated commands for a satellite.
-
-Example commands:
-
--   Request telemetry.
--   Change operating mode.
--   Start observation.
--   Activate a simulated subsystem.
-
-Each command should contain:
-
--   Command ID.
--   Satellite ID.
--   Command type.
--   Creation time.
--   Status.
-
-Suggested command statuses:
-
--   Waiting.
--   Processing.
--   Completed.
--   Failed.
-
-Commands should enter a queue and be processed in first-in, first-out
-order. The application should update their statuses as they are
-processed.
-
-No command should be transmitted to real hardware.
-
-### 4.6 Alerts
-
-The application should generate an alert when a simulated telemetry
-reading crosses a configured limit or when a simulated operation fails.
-
-Users should be able to:
-
--   View active alerts.
--   Open an alert to see its details.
--   Acknowledge an alert.
--   Mark an alert as resolved.
--   Review previous alerts.
-
-An alert should contain an ID, related satellite, message, severity,
-creation time, and status.
-
-### 4.7 Basic History
-
-Keep a record of important activity, including:
-
--   Commands created and processed.
--   Operations completed, cancelled, or failed.
--   Alerts generated and resolved.
--   Satellite information changes.
-
-A detailed audit system is not required for the first version.
-
-## 5. Data Structures
-
-Implement these structures yourself in C++. Do not replace them with
-`std::map`, `std::stack`, or `std::queue` for the features listed below.
-
-### 5.1 Binary Search Tree (BST)
-
-Possible uses:
-
--   **Satellite registry:** Store and search satellites using their
-    unique IDs.
--   **Operation index:** Keep scheduled operations ordered by scheduled
-    time.
--   **Telemetry index:** Search historical readings by timestamp.
--   **Alert index:** Find alerts using their IDs.
-
-Suggested first use: the satellite registry. It gives the BST a clear
-purpose and makes insert, search, update, and delete operations useful.
-
-### 5.2 Queue
-
-Possible uses:
-
--   **Command queue:** Process simulated satellite commands in the order
-    they were added.
--   **Telemetry queue:** Hold incoming simulated readings until the
-    application processes them.
--   **Alert queue:** Hold newly generated alerts until they are handled
-    by the alert system.
-
-Suggested first use: the command queue.
-
-### 5.3 Stack
-
-Possible uses:
-
--   **Undo:** Store previous satellite or configuration values before an
-    edit.
--   **Redo:** Store changes that the user has undone.
--   **Navigation history:** Keep track of recently opened satellite or
-    operation details.
--   **Command history:** Allow users to inspect recent commands in
-    reverse order.
-
-Suggested first use: an undo/redo feature for satellite information
-edits, using two stacks.
-
-## 6. Data Storage
-
-Use MySQL to persist the application's records.
-
-Suggested tables:
-
--   `satellites`
--   `operations`
--   `commands`
--   `telemetry_records`
--   `alerts`
--   `activity_history`
-
-The database should retain records when the application closes.
-
-The custom data structures are used by the C++ application while it
-runs. MySQL remains the persistent source of truth. Data needed after
-restarting the application should be loaded from MySQL.
-
-Avoid storing the same record independently in multiple structures
-unless there is a clear reason. For example, a BST can index satellite
-records while MySQL stores the persistent satellite data.
-
-## 7. Interface Requirements
-
-Use QML to create a clear desktop interface.
-
-The main navigation should provide access to:
-
-1.  Dashboard
-2.  Satellites
-3.  Monitoring
-4.  Operations
-5.  Command Centre
-6.  Alerts
-7.  History
-
-The interface should:
-
--   Make the selected module clear.
--   Show useful status indicators.
--   Provide tables or lists for records.
--   Provide detail views for selected records.
--   Show validation and error messages.
--   Update monitoring values without requiring the user to reopen the
-    page.
-
-Keep the first version's interface focused. Advanced animations,
-extensive themes, customisable workspaces, and complex visualisations
-are optional and should not delay the working application.
-
-## 8. Technical Requirements
-
--   **Framework:** Qt 6
--   **UI:** Qt Quick / QML
--   **Application logic:** C++
--   **Language standard:** C++20
--   **Database:** MySQL
--   **Build system:** CMake
--   **QML integration:** `qt_add_qml_module`
-
-Keep application rules, data structures, and processing logic in C++.
-QML should display data and send user actions to the C++ layer.
-
-Use suitable Qt model classes or adapters where needed to expose C++
-data to QML. These framework types are integration tools; they should
-not replace the custom BST, Stack, or Queue implementations.
-
-## 9. Out of Scope
-
-To keep the project achievable, do not include these features in the
-initial version:
-
--   Real satellite communication.
--   Real command transmission.
--   Accurate orbital mechanics or live satellite tracking.
--   Real ground-station hardware integration.
--   Complex orbital visualisation.
--   Multi-organisation support.
--   Advanced user roles and permissions.
--   Machine-learning-based anomaly detection.
--   Mobile application.
--   Highly customisable workspace layouts.
-
-These can be considered later if time allows.
-
-## 10. Suggested Development Order
-
-Build and test one working part at a time.
-
-1.  Create the Qt project structure and main QML window.
-2.  Implement the satellite class and custom BST.
-3.  Add satellite management screens and connect them to C++.
-4.  Add MySQL storage for satellite records.
-5.  Implement simulated telemetry generation and monitoring.
-6.  Implement the command class and custom Queue.
-7.  Add command creation and processing in the UI.
-8.  Implement operation scheduling.
-9.  Add alert generation and handling.
-10. Implement the Stack-based undo/redo feature.
-11. Add history and complete the dashboard.
-12. Test the full application and handle errors.
-
-## 11. Minimum Completion Criteria
-
-The first version is complete when a user can:
-
--   Add, search, edit, view, and delete satellites.
--   Close and reopen the application without losing saved satellite
-    records.
--   View simulated telemetry that updates while the application is
-    running.
--   Create and schedule operations.
--   Add commands and watch them move through the command queue.
--   Receive and manage alerts generated by simulated events.
--   Use the custom BST, Queue, and Stack in the features described
-    above.
--   Navigate the application through a working QML interface.
-
-The priority is a small application whose main features work together
-reliably, rather than a large application with many unfinished modules.
+- **Day 1** — Build CRUD, exact-ID search, and the sorted catalog. Verify records survive restart and the catalog stays sorted after deleting a node with two children.
+- **Day 2** — Implement the heap and event presets. Verify severity order and ties.
+- **Day 3** — Connect telemetry and alert views. Verify reading updates, acknowledgment, and the empty state.
