@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(SatelliteManagementSystem VERSION 0.1 LANGUAGES CXX)
+project(Vector VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,7 +33,7 @@ set_target_properties(libsodium::libsodium PROPERTIES
 
 qt_standard_project_setup(REQUIRES 6.8)
 
-qt_add_executable(appSatelliteManagementSystem
+qt_add_executable(appVector
     src/main.cpp
     src/features/authentication/domain/User.h
     src/features/authentication/domain/User.cpp
@@ -45,38 +45,42 @@ qt_add_executable(appSatelliteManagementSystem
     src/features/authentication/infrastructure/persistence/JsonUserRepository.cpp
     src/features/authentication/infrastructure/security/Argon2idPasswordHasher.h
     src/features/authentication/infrastructure/security/Argon2idPasswordHasher.cpp
+    src/features/dashboard/presentation/cpp/DashboardViewModel.h
+    src/features/dashboard/presentation/cpp/DashboardViewModel.cpp
 )
 
-qt_add_qml_module(appSatelliteManagementSystem
-    URI SatelliteManagementSystem
+qt_add_qml_module(appVector
+    URI Vector
     VERSION 1.0
     QML_FILES
         src/ui/Main.qml
         src/features/authentication/presentation/qml/LoginPage.qml
         src/features/authentication/presentation/qml/RegistrationPage.qml
+        src/features/dashboard/presentation/qml/components/SummaryCard.qml
+        src/features/dashboard/presentation/qml/DashboardPage.qml
     SOURCES
         src/features/authentication/presentation/cpp/AuthViewModel.cpp
         src/features/authentication/presentation/cpp/AuthViewModel.h
 )
 
-set_target_properties(appSatelliteManagementSystem PROPERTIES
+set_target_properties(appVector PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
 
-target_link_libraries(appSatelliteManagementSystem
+target_link_libraries(appVector
     PRIVATE
         Qt6::Quick
         libsodium::libsodium
 )
-target_include_directories(appSatelliteManagementSystem
+target_include_directories(appVector
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 include(GNUInstallDirs)
-install(TARGETS appSatelliteManagementSystem
+install(TARGETS appVector
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

@@ -15,8 +15,8 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 
-    QCoreApplication::setOrganizationName("SatelliteManagementSystem");
-    QCoreApplication::setApplicationName("SatelliteManagementSystem");
+    QCoreApplication::setOrganizationName("Vector");
+    QCoreApplication::setApplicationName("Vector");
 
 
     try
@@ -61,7 +61,7 @@ int main(int argc, char *argv[])
             );
 
             engine.loadFromModule(
-                "SatelliteManagementSystem",
+                "Vector",
                 "Main"
             );
 

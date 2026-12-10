@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Vector
 
 ApplicationWindow {
     id: root
@@ -13,7 +14,7 @@ ApplicationWindow {
     minimumHeight: 600
 
     visible: true
-    title: "Satellite Management System"
+    title: qsTr("Satellite Management System")
 
     StackView {
         id: stackView
@@ -47,28 +48,10 @@ ApplicationWindow {
     }
 
     Component {
-        id: authenticatedPageComponent
+        id: dashboardPageComponent
 
-        Page {
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 16
-
-                Label {
-                    text: "Welcome, " + root.auth.currentUserName
-                    font.pixelSize: 26
-                }
-
-                Label {
-                    text: "Authentication successful!"
-                }
-
-                Button {
-                    text: "Log out"
-
-                    onClicked: root.auth.logout()
-                }
-            }
+        DashboardPage {
+            auth: root.auth
         }
     }
 
@@ -80,7 +63,7 @@ ApplicationWindow {
         }
 
         function onAuthenticationSucceeded() {
-            stackView.replace(authenticatedPageComponent)
+            stackView.replace(dashboardPageComponent)
         }
 
         function onLoggedOut() {
