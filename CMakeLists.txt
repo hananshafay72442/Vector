@@ -47,6 +47,18 @@ qt_add_executable(appVector
     src/features/authentication/infrastructure/security/Argon2idPasswordHasher.cpp
     src/features/dashboard/presentation/cpp/DashboardViewModel.h
     src/features/dashboard/presentation/cpp/DashboardViewModel.cpp
+    src/features/satellites/domain/Satellite.h
+    src/features/satellites/domain/Satellite.cpp
+    src/features/satellites/domain/SatelliteTree.h
+    src/features/satellites/domain/SatelliteTree.cpp
+    src/features/satellites/application/ISatelliteStorage.h
+    src/features/satellites/infrastructure/persistence/JsonSatelliteStorage.h
+    src/features/satellites/infrastructure/persistence/JsonSatelliteStorage.cpp
+    src/features/satellites/application/SatelliteCatalog.h
+    src/features/satellites/application/SatelliteCatalog.cpp
+    src/features/satellites/presentation/cpp/SatelliteViewModel.h
+    src/features/satellites/presentation/cpp/SatelliteViewModel.cpp
+    src/core/data_structures/BinarySearchTree.h
 )
 
 qt_add_qml_module(appVector
