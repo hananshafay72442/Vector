@@ -26,17 +26,6 @@ int main(int argc, char *argv[])
         satellite::authentication::JsonUserRepository userRepository;
         satellite::authentication::Argon2idPasswordHasher passwordHasher;
 
-        // Create application service
-        satellite::authentication::AuthenticationService authenticationService(
-            userRepository,
-            passwordHasher);
-
-        // Create presentation layer
-        satellite::authentication::AuthViewModel authViewModel(
-            authenticationService);
-
-        satellite::dashboard::DashboardViewModel dashboardViewModel;
-
         satellite::authentication::WindowsRememberedSessionStore rememberedSessionStore;
 
         satellite::authentication::AuthenticationService authenticationService(
@@ -44,6 +33,9 @@ int main(int argc, char *argv[])
             passwordHasher,
             rememberedSessionStore
         );
+
+        satellite::authentication::AuthViewModel authViewModel(authenticationService);
+        satellite::dashboard::DashboardViewModel dashboardViewModel;
 
         QQmlApplicationEngine engine;
 
@@ -70,8 +62,6 @@ int main(int argc, char *argv[])
             return -1;
 
         authViewModel.restoreSession();
-        return app.exec();
-
         return app.exec();
     }
     catch (const std::exception &error)
