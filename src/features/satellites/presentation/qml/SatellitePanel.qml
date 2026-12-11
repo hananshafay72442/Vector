@@ -26,13 +26,6 @@ RowLayout {
             anchors.fill: parent
             columns: 2
 
-            Label { text: qsTr("Catalog ID") }
-            TextField {
-                id: addId
-                Layout.fillWidth: true
-                placeholderText: "SAT-001"
-            }
-
             Label { text: qsTr("Name") }
             TextField {
                 id: addName
@@ -66,18 +59,16 @@ RowLayout {
                 text: qsTr("Add satellite")
 
                 onClicked: {
-                    const error = root.satelliteModel.addSatellite(
-                        addId.text, addName.text, addDate.text,
-                        orbit.currentText, active.checked
+                    const saved = root.satelliteModel.addSatellite(
+                        addName.text, addDate.text, orbit.currentText, active.checked
                     )
 
-                    if (error === "") {
-                        root.addMessage = qsTr("Satellite added.")
-                        addId.clear()
+                    if (saved.catalogId) {
+                        root.addMessage = qsTr("%1 added.").arg(saved.catalogId)
                         addName.clear()
                         addDate.clear()
                     } else {
-                        root.addMessage = error
+                        root.addMessage = saved.error
                     }
                 }
             }

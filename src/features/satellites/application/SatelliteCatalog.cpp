@@ -2,18 +2,21 @@
 
 namespace satellite::satellites
 {
-bool SatelliteCatalog::addSatellite(Satellite satellite)
+QString SatelliteCatalog::addSatellite(Satellite satellite)
 {
-    satellite.catalogId = satellite.catalogId.trimmed();
     satellite.name = satellite.name.trimmed();
 
-    if (satellite.catalogId.isEmpty() || satellite.name.isEmpty() ||
-        !satellite.launchDate.isValid())
-    {
-        return false;
-    }
+    if (satellite.name.isEmpty() || !satellite.launchDate.isValid())
+        return {};
 
-    return m_tree.insert(satellite);
+    satellite.catalogId = QStringLiteral("SAT-%1")
+        .arg(m_nextId, 3, 10, QLatin1Char('0'));
+
+    if (!m_tree.insert(satellite))
+        return {};
+
+    ++m_nextId;
+    return satellite.catalogId;
 }
 
 const Satellite *SatelliteCatalog::findById(const QString &catalogId) const

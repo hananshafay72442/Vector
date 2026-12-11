@@ -15,8 +15,7 @@ class SatelliteViewModel : public QObject
 public:
     explicit SatelliteViewModel(SatelliteCatalog &catalog, QObject *parent = nullptr);
 
-    Q_INVOKABLE QString addSatellite(
-        const QString &catalogId,
+    Q_INVOKABLE QVariantMap addSatellite(
         const QString &name,
         const QString &launchDate,
         const QString &orbitType,

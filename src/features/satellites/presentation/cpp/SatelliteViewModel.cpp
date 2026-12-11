@@ -15,35 +15,35 @@ SatelliteViewModel::SatelliteViewModel(SatelliteCatalog &catalog, QObject *paren
 {
 }
 
-QString SatelliteViewModel::addSatellite(
-    const QString &catalogId,
+QVariantMap SatelliteViewModel::addSatellite(
     const QString &name,
     const QString &launchDate,
     const QString &orbitType,
     bool active
 )
 {
-    if (catalogId.trimmed().isEmpty() || name.trimmed().isEmpty())
-        return tr("Enter a catalog ID and name.");
+    if (name.trimmed().isEmpty())
+        return {{"error", tr("Enter a satellite name.")}};
 
     const QString dateText = launchDate.trimmed();
     const QDate date = QDate::fromString(dateText, Qt::ISODate);
     if (!date.isValid() || date.toString(Qt::ISODate) != dateText)
-        return tr("Enter a valid launch date in YYYY-MM-DD format.");
+        return {{"error", tr("Enter a valid launch date in YYYY-MM-DD format.")}};
 
     const auto orbitIndex = orbitNames.indexOf(orbitType);
     if (orbitIndex < 0)
-        return tr("Choose an orbit type.");
+        return {{"error", tr("Choose an orbit type.")}};
 
     const Satellite record{
-        catalogId, name, date, static_cast<OrbitType>(orbitIndex), active
+        QString{}, name, date, static_cast<OrbitType>(orbitIndex), active
     };
 
-    if (!m_catalog.addSatellite(record))
-        return tr("That catalog ID already exists.");
+    const QString catalogId = m_catalog.addSatellite(record);
+    if (catalogId.isEmpty())
+        return {{"error", tr("Could not add the satellite.")}};
 
     emit satelliteAdded(active);
-    return {};
+    return {{"catalogId", catalogId}};
 }
 
 QVariantMap SatelliteViewModel::findById(const QString &catalogId) const
