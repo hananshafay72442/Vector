@@ -3,78 +3,59 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Vector
 
-Page
-{
-    id: dashboard
+Page {
+    id: root
 
     required property var auth
+    required property var dashboardModel
 
-    ColumnLayout
-    {
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
+        spacing: 20
 
-        RowLayout
-        {
+        RowLayout {
             Layout.fillWidth: true
 
-            Text
-            {
-                id: welcomeText
-                text: qsTr("Welcome Back, %1").arg(dashboard.auth.currentUserName)
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Welcome back, %1").arg(root.auth.currentUserName)
+                font.pixelSize: 26
+                font.bold: true
+                elide: Text.ElideRight
             }
 
-            Item { Layout.fillWidth: true }
-
-            Button
-            {
-                id: logout
-                text: qsTr("Logout")
-
-                onClicked: dashboard.auth.logout()
-
-                contentItem: Text
-                {
-                    text: logout.text
-                    color: "white"
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                background: Rectangle
-                {
-                    implicitWidth: 90
-                    implicitHeight: 36
-                    radius: 6
-                    color: logout.down ? "#b71c1c"
-                         : logout.hovered ? "#e53935"
-                         : "#d32f2f"
-                    border.color: "#8e0000"
-                    border.width: 1
-                }
+            Button {
+                text: qsTr("Log out")
+                onClicked: root.auth.logout()
             }
         }
 
-        RowLayout
-        {
-            SummaryCard
-            {
-                title: "Tot2al Satellites"
-                value: "0 Satellites"
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            SummaryCard {
+                Layout.fillWidth: true
+                title: qsTr("Total satellites")
+                value: root.dashboardModel.totalSatellites
             }
 
-            SummaryCard
-            {
-                title: "Active Satellites"
-                value: "0 Satellites"
+            SummaryCard {
+                Layout.fillWidth: true
+                title: qsTr("Active satellites")
+                value: root.dashboardModel.activeSatellites
             }
 
-            SummaryCard
-            {
-                title: "Alert"
-                value: "0 alerts"
+            SummaryCard {
+                Layout.fillWidth: true
+                title: qsTr("Pending alerts")
+                value: root.dashboardModel.pendingAlerts
             }
+        }
+
+        Item {
+            Layout.fillHeight: true
         }
     }
 }

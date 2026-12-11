@@ -1,37 +1,27 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
-Rectangle
-{
-    id: root
+Frame {
+    id: card
 
-    property string title: ""
-    property string value: ""
+    required property string title
+    required property int value
 
-    color: "transparent"
-    border.color: "#cccccc"
-    border.width: 1
-    radius: 6
-    implicitWidth: layout.implicitWidth + 24
-    implicitHeight: layout.implicitHeight + 24
+    padding: 16
 
-    ColumnLayout
-    {
-        id: layout
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 4
+        spacing: 6
 
-        Text
-        {
-            id: heading
-            text: root.title
+        Label {
+            text: card.title
         }
 
-        Text
-        {
-            id: total
-            text: root.value
+        Label {
+            text: String(card.value)
+            font.pixelSize: 30
+            font.bold: true
         }
     }
 }

@@ -10,6 +10,7 @@
 #include "features/authentication/infrastructure/security/Argon2idPasswordHasher.h"
 #include "features/authentication/application/AuthenticationService.h"
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
+#include "features/dashboard/presentation/cpp/DashboardViewModel.h"
 
 int main(int argc, char *argv[])
 {
@@ -18,63 +19,53 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("Vector");
     QCoreApplication::setApplicationName("Vector");
 
-
     try
-        {
-            // Create infrastructure dependencies
-            satellite::authentication::JsonUserRepository userRepository;
-            satellite::authentication::Argon2idPasswordHasher passwordHasher;
+    {
+        // Create infrastructure dependencies
+        satellite::authentication::JsonUserRepository userRepository;
+        satellite::authentication::Argon2idPasswordHasher passwordHasher;
 
-            // Create application service
-            satellite::authentication::AuthenticationService authenticationService(
-                userRepository,
-                passwordHasher
-            );
+        // Create application service
+        satellite::authentication::AuthenticationService authenticationService(
+            userRepository,
+            passwordHasher);
 
-            // Create presentation layer
-            satellite::authentication::AuthViewModel authViewModel(
-                authenticationService
-            );
+        // Create presentation layer
+        satellite::authentication::AuthViewModel authViewModel(
+            authenticationService);
 
-            // Create QML engine
-            QQmlApplicationEngine engine;
+        satellite::dashboard::DashboardViewModel dashboardViewModel;
+        QQmlApplicationEngine engine;
 
-            // Expose AuthViewModel to the root QML component
-            engine.setInitialProperties({
-                {
-                    "auth",
-                    QVariant::fromValue(
-                        static_cast<QObject*>(&authViewModel)
-                    )
-                }
-            });
+        engine.setInitialProperties({
+            {"auth", QVariant::fromValue(static_cast<QObject *>(&authViewModel))},
+            {"dashboardModel", QVariant::fromValue(static_cast<QObject *>(&dashboardViewModel))}
+        });
 
-            QObject::connect(
-                &engine,
-                &QQmlApplicationEngine::objectCreationFailed,
-                &app,
-                []()
-                {
-                    QCoreApplication::exit(-1);
-                },
-                Qt::QueuedConnection
-            );
-
-            engine.loadFromModule(
-                "Vector",
-                "Main"
-            );
-
-            if (engine.rootObjects().isEmpty())
-                    return -1;
-
-                return app.exec();
-            }
-            catch (const std::exception& error)
+        QObject::connect(
+            &engine,
+            &QQmlApplicationEngine::objectCreationFailed,
+            &app,
+            []()
             {
-                qCritical() << "Application initialization failed:"
-                            << error.what();
+                QCoreApplication::exit(-1);
+            },
+            Qt::QueuedConnection);
 
-                return -1;
-            }
-        }
+        engine.loadFromModule(
+            "Vector",
+            "Main");
+
+        if (engine.rootObjects().isEmpty())
+            return -1;
+
+        return app.exec();
+    }
+    catch (const std::exception &error)
+    {
+        qCritical() << "Application initialization failed:"
+                    << error.what();
+
+        return -1;
+    }
+}
