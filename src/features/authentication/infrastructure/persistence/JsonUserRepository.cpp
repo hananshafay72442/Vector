@@ -162,6 +162,23 @@ std::optional<User> JsonUserRepository::findByEmail(
     return std::nullopt;
 }
 
+std::optional<User> JsonUserRepository::findById(const QUuid &id) const
+{
+    const QJsonArray users = readUsers(m_filePath);
+
+    for (const QJsonValue &value : users)
+    {
+        if (!value.isObject())
+            throw std::runtime_error("Invalid user record in JSON file.");
+
+        const User user = userFromJson(value.toObject());
+        if (user.id() == id)
+            return user;
+    }
+
+    return std::nullopt;
+}
+
 bool JsonUserRepository::add(const User& user)
 {
     QJsonArray users = readUsers(m_filePath);

@@ -12,6 +12,7 @@ public:
     std::optional<User> findByEmail(
         const QString& email
     ) const override;
+    std::optional<User> findById(const QUuid &id) const override;
 
     bool add(const User& user) override;
 

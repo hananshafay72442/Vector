@@ -1,5 +1,6 @@
 #pragma once
 
+#include "IRememberedSessionStore.h"
 #include "IUserRepository.h"
 #include "IPasswordHasher.h"
 
@@ -31,7 +32,11 @@ struct AuthenticationResult
 class AuthenticationService
 {
 public:
-    AuthenticationService(IUserRepository& userRepository, const IPasswordHasher& passwordHasher);
+    AuthenticationService(
+        IUserRepository &userRepository,
+        const IPasswordHasher &passwordHasher,
+        IRememberedSessionStore &rememberedSessionStore
+    );
 
     // Authentication Functions
     AuthenticationResult registerUser(
@@ -44,7 +49,13 @@ public:
         const QString& password
     ) const;
 
+
+    bool rememberSession(const QUuid &userId);
+    std::optional<User> restoreSession() const;
+    bool forgetSession();
+
 private:
+    IRememberedSessionStore &m_rememberedSessionStore;
     IUserRepository& m_userRepository;
     const IPasswordHasher& m_passwordHasher;
 };

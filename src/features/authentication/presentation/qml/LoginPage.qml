@@ -37,6 +37,12 @@ Page
             echoMode: TextInput.Password
         }
 
+        CheckBox {
+            id: keepSignedIn
+            visible: Qt.platform.os === "windows"
+            text: qsTr("Keep me signed in")
+        }
+
         Label {
             Layout.fillWidth: true
             text: root.auth.errorMessage
@@ -46,12 +52,13 @@ Page
 
         Button {
             Layout.fillWidth: true
-            text: "Login"
+            text: qsTr("Login")
 
             onClicked: {
                 root.auth.login(
                     emailField.text,
-                    passwordField.text
+                    passwordField.text,
+                    keepSignedIn.checked
                 )
             }
         }

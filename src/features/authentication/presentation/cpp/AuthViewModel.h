@@ -26,6 +26,7 @@ public:
     QString currentUserName() const;
     QString currentUserEmail() const;
     bool isAuthenticated() const noexcept;
+    void restoreSession();
 
     Q_INVOKABLE bool registerUser(
         const QString& name,
@@ -34,8 +35,9 @@ public:
     );
 
     Q_INVOKABLE bool login(
-        const QString& email,
-        const QString& password
+        const QString &email,
+        const QString &password,
+        bool keepSignedIn
     );
 
     Q_INVOKABLE void logout();
@@ -51,6 +53,7 @@ signals:
 
 private:
     void setErrorMessage(QString message);
+    void completeLogin(const User &user);
 
     QString messageForStatus(AuthenticationStatus status) const;
 

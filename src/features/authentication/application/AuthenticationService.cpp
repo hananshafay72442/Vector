@@ -6,11 +6,13 @@
 namespace satellite::authentication
 {
 AuthenticationService::AuthenticationService(
-    IUserRepository& userRepository,
-    const IPasswordHasher& passwordHasher
+    IUserRepository &userRepository,
+    const IPasswordHasher &passwordHasher,
+    IRememberedSessionStore &rememberedSessionStore
 )
     : m_userRepository(userRepository),
-      m_passwordHasher(passwordHasher)
+      m_passwordHasher(passwordHasher),
+      m_rememberedSessionStore(rememberedSessionStore)
 {
 }
 
@@ -90,5 +92,45 @@ AuthenticationResult AuthenticationService::login(
     {
         return {AuthenticationStatus::StorageError};
     }
+}
+
+bool AuthenticationService::rememberSession(const QUuid &userId)
+{
+    const RememberedSession session{
+        userId,
+        QDateTime::currentDateTimeUtc().addDays(30)
+    };
+
+    if (m_rememberedSessionStore.save(session))
+        return true;
+
+    m_rememberedSessionStore.clear();
+    return false;
+}
+
+std::optional<User> AuthenticationService::restoreSession() const
+{
+    try
+    {
+        const auto session = m_rememberedSessionStore.load();
+
+        if (!session || session->userId.isNull() ||
+            !session->expiresAt.isValid() ||
+            session->expiresAt <= QDateTime::currentDateTimeUtc())
+        {
+            return std::nullopt;
+        }
+
+        return m_userRepository.findById(session->userId);
+    }
+    catch (const std::exception &)
+    {
+        return std::nullopt;
+    }
+}
+
+bool AuthenticationService::forgetSession()
+{
+    return m_rememberedSessionStore.clear();
 }
 }

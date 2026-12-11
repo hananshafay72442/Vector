@@ -11,6 +11,7 @@
 #include "features/authentication/application/AuthenticationService.h"
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
 #include "features/dashboard/presentation/cpp/DashboardViewModel.h"
+#include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
 
 int main(int argc, char *argv[])
 {
@@ -35,6 +36,15 @@ int main(int argc, char *argv[])
             authenticationService);
 
         satellite::dashboard::DashboardViewModel dashboardViewModel;
+
+        satellite::authentication::WindowsRememberedSessionStore rememberedSessionStore;
+
+        satellite::authentication::AuthenticationService authenticationService(
+            userRepository,
+            passwordHasher,
+            rememberedSessionStore
+        );
+
         QQmlApplicationEngine engine;
 
         engine.setInitialProperties({
@@ -58,6 +68,9 @@ int main(int argc, char *argv[])
 
         if (engine.rootObjects().isEmpty())
             return -1;
+
+        authViewModel.restoreSession();
+        return app.exec();
 
         return app.exec();
     }

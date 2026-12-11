@@ -59,6 +59,9 @@ qt_add_executable(appVector
     src/features/satellites/presentation/cpp/SatelliteViewModel.h
     src/features/satellites/presentation/cpp/SatelliteViewModel.cpp
     src/core/data_structures/BinarySearchTree.h
+    src/features/authentication/application/IRememberedSessionStore.h
+    src/features/authentication/infrastructure/security/WindowsRememberedSessionStore.h
+    src/features/authentication/infrastructure/security/WindowsRememberedSessionStore.cpp
 )
 
 qt_add_qml_module(appVector
@@ -87,6 +90,11 @@ target_link_libraries(appVector
         Qt6::Quick
         libsodium::libsodium
 )
+
+if(WIN32)
+    target_link_libraries(appVector PRIVATE advapi32)
+endif()
+
 target_include_directories(appVector
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )

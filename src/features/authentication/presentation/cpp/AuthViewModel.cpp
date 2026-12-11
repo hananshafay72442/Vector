@@ -73,12 +73,12 @@ bool AuthViewModel::registerUser(
 
 // Login
 bool AuthViewModel::login(
-    const QString& email,
-    const QString& password
+    const QString &email,
+    const QString &password,
+    bool keepSignedIn
 )
 {
-    const AuthenticationResult result =
-        m_authenticationService.login(email, password);
+    const AuthenticationResult result = m_authenticationService.login(email, password);
 
     if (!result.succeeded() || !result.user)
     {
@@ -87,28 +87,47 @@ bool AuthViewModel::login(
                 ? QStringLiteral("Authentication could not be completed.")
                 : messageForStatus(result.status)
         );
-
         return false;
     }
 
-    m_currentUserId = result.user->id();
-    m_currentUserName = result.user->name();
-    m_currentUserEmail = result.user->email();
+    if (keepSignedIn)
+    {
+        if (!m_authenticationService.rememberSession(result.user->id()))
+            qWarning("Could not save the sign-in in Windows Credential Manager.");
+    }
+    else if (!m_authenticationService.forgetSession())
+    {
+        qWarning("Could not clear the previous remembered sign-in.");
+    }
+
+    completeLogin(*result.user);
+    return true;
+}
+
+void AuthViewModel::restoreSession()
+{
+    const auto user = m_authenticationService.restoreSession();
+
+    if (user)
+        completeLogin(*user);
+}
+
+void AuthViewModel::completeLogin(const User &user)
+{
+    m_currentUserId = user.id();
+    m_currentUserName = user.name();
+    m_currentUserEmail = user.email();
 
     const bool wasAuthenticated = m_authenticated;
-
     m_authenticated = true;
 
     setErrorMessage({});
-
     emit currentUserChanged();
 
     if (!wasAuthenticated)
         emit authenticatedChanged();
 
     emit authenticationSucceeded();
-
-    return true;
 }
 
 void AuthViewModel::logout()
@@ -116,13 +135,18 @@ void AuthViewModel::logout()
     if (!m_authenticated)
         return;
 
-    m_authenticated = false;
+    const bool forgotten = m_authenticationService.forgetSession();
 
+    m_authenticated = false;
     m_currentUserId = QUuid{};
     m_currentUserName.clear();
     m_currentUserEmail.clear();
 
-    setErrorMessage({});
+    setErrorMessage(
+        forgotten
+            ? QString{}
+            : QStringLiteral("Signed out, but Windows could not remove the saved sign-in.")
+    );
 
     emit currentUserChanged();
     emit authenticatedChanged();
