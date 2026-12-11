@@ -8,6 +8,7 @@ ApplicationWindow {
 
     required property var auth
     required property var dashboardModel
+    required property var satelliteModel
 
     width: 1100
     height: 700
@@ -54,6 +55,7 @@ ApplicationWindow {
         DashboardPage {
             auth: root.auth
             dashboardModel: root.dashboardModel
+            satelliteModel: root.satelliteModel
         }
     }
 

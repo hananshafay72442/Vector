@@ -73,6 +73,7 @@ qt_add_qml_module(appVector
         src/features/authentication/presentation/qml/RegistrationPage.qml
         src/features/dashboard/presentation/qml/components/SummaryCard.qml
         src/features/dashboard/presentation/qml/DashboardPage.qml
+        src/features/satellites/presentation/qml/SatellitePanel.qml
     SOURCES
         src/features/authentication/presentation/cpp/AuthViewModel.cpp
         src/features/authentication/presentation/cpp/AuthViewModel.h

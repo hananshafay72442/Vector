@@ -8,6 +8,7 @@ Page {
 
     required property var auth
     required property var dashboardModel
+    required property var satelliteModel
 
     ColumnLayout {
         anchors.fill: parent
@@ -52,6 +53,11 @@ Page {
                 title: qsTr("Pending alerts")
                 value: root.dashboardModel.pendingAlerts
             }
+        }
+
+        SatellitePanel {
+            Layout.fillWidth: true
+            satelliteModel: root.satelliteModel
         }
 
         Item {

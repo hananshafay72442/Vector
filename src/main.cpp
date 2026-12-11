@@ -12,6 +12,7 @@
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
 #include "features/dashboard/presentation/cpp/DashboardViewModel.h"
 #include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
+#include "features/satellites/presentation/cpp/SatelliteViewModel.h"
 
 int main(int argc, char *argv[])
 {
@@ -37,11 +38,29 @@ int main(int argc, char *argv[])
         satellite::authentication::AuthViewModel authViewModel(authenticationService);
         satellite::dashboard::DashboardViewModel dashboardViewModel;
 
+        satellite::satellites::SatelliteCatalog satelliteCatalog;
+        satellite::satellites::SatelliteViewModel satelliteModel(satelliteCatalog);
+
+        QObject::connect(
+            &satelliteModel,
+            &satellite::satellites::SatelliteViewModel::satelliteAdded,
+            &dashboardViewModel,
+            [&dashboardViewModel](bool active)
+            {
+                dashboardViewModel.setCounts(
+                    dashboardViewModel.totalSatellites() + 1,
+                    dashboardViewModel.activeSatellites() + (active ? 1 : 0),
+                    dashboardViewModel.pendingAlerts()
+                );
+            }
+        );
+
         QQmlApplicationEngine engine;
 
         engine.setInitialProperties({
             {"auth", QVariant::fromValue(static_cast<QObject *>(&authViewModel))},
-            {"dashboardModel", QVariant::fromValue(static_cast<QObject *>(&dashboardViewModel))}
+            {"dashboardModel", QVariant::fromValue(static_cast<QObject *>(&dashboardViewModel))},
+            {"satelliteModel", QVariant::fromValue(static_cast<QObject *>(&satelliteModel))}
         });
 
         QObject::connect(
