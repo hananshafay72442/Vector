@@ -1,7 +1,6 @@
 #pragma once
-#include <cstddef>
 
-template <class T>
+template <class T, class Key>
 class BinarySearchTree
 {
 private:
@@ -11,132 +10,172 @@ private:
         Node *left;
         Node *right;
 
-        Node(T value) : data(value), left(nullptr), right(nullptr) {}
+        Node(const T &value) : data(value), left(nullptr), right(nullptr) {}
     };
+
     Node *root;
 
-    BinarySearchTree(const BinarySearchTree &tree);
-
-    Node *insert(Node *node, T value)
+    Node *findNode(const Key &key) const
     {
-        if (node == nullptr)
-            return new Node(value);
-        if (value.id < node->data.id)
-            node->left = insert(node->left, value);
-        else
-            node->right = insert(node->right, value);
-        return node;
+        Node *node = root;
+
+        while (node != nullptr)
+        {
+            const Key nodeKey = getKey(node->data);
+
+            if (key < nodeKey)
+                node = node->left;
+            else if (nodeKey < key)
+                node = node->right;
+            else
+                return node;
+        }
+
+        return nullptr;
     }
 
-    /** Replace a node with its child or the next record when deleting it. */
-    Node *remove(Node *node, int id)
+    bool insert(Node *&node, const Key &key, const T &value)
     {
         if (node == nullptr)
-            return nullptr;
-        if (id < node->data.id)
-            node->left = remove(node->left, id);
-        else if (id > node->data.id)
-            node->right = remove(node->right, id);
+        {
+            node = new Node(value);
+            return true;
+        }
+
+        const Key nodeKey = getKey(node->data);
+
+        if (key < nodeKey)
+            return insert(node->left, key, value);
+        if (nodeKey < key)
+            return insert(node->right, key, value);
+
+        return false;
+    }
+
+    Node *detachFirst(Node *&node)
+    {
+        if (node->left != nullptr)
+            return detachFirst(node->left);
+
+        Node *first = node;
+        node = first->right;
+        return first;
+    }
+
+    bool remove(Node *&node, const Key &key)
+    {
+        if (node == nullptr)
+            return false;
+
+        const Key nodeKey = getKey(node->data);
+
+        if (key < nodeKey)
+            return remove(node->left, key);
+        if (nodeKey < key)
+            return remove(node->right, key);
+
+        Node *oldNode = node;
+
+        if (oldNode->left == nullptr)
+            node = oldNode->right;
+        else if (oldNode->right == nullptr)
+            node = oldNode->left;
         else
         {
-            if (node->left == nullptr || node->right == nullptr)
-            {
-                Node *child = node->left;
-                if (child == nullptr)
-                    child = node->right;
-                delete node;
-                return child;
-            }
-            Node *next = node->right;
-            while (next->left != nullptr)
-                next = next->left;
-            node->data = next->data;
-            node->right = remove(node->right, next->data.id);
+            Node *successor = detachFirst(oldNode->right);
+            successor->left = oldNode->left;
+            successor->right = oldNode->right;
+            node = successor;
         }
-        return node;
+
+        delete oldNode;
+        return true;
     }
 
     void clear(Node *node)
     {
         if (node == nullptr)
             return;
+
         clear(node->left);
         clear(node->right);
         delete node;
     }
 
+protected:
+    virtual Key getKey(const T &value) const = 0;
+
 public:
     BinarySearchTree() : root(nullptr) {}
 
-    T *search(int id)
+    BinarySearchTree(const BinarySearchTree &) = delete;
+    BinarySearchTree &operator=(const BinarySearchTree &) = delete;
+
+    virtual ~BinarySearchTree()
     {
-        Node *temp = root;
-        while (temp != nullptr)
-        {
-            if (id == temp->data.id)
-                return &temp->data;
-            if (id < temp->data.id)
-                temp = temp->left;
-            else
-                temp = temp->right;
-        }
-        return nullptr;
+        clear(root);
     }
 
-    bool insert(T value)
+    bool insert(const T &value)
     {
-        if (search(value.id) != nullptr)
-            return false;
-        root = insert(root, value);
-        return true;
+        return insert(root, getKey(value), value);
     }
 
-    bool remove(int id)
+    const T *search(const Key &key) const
     {
-        if (search(id) == nullptr)
-            return false;
-        root = remove(root, id);
-        return true;
-    }
-
-    bool update(T value)
-    {
-        T *record = search(value.id);
-        if (record == nullptr)
-            return false;
-        *record = value;
-        return true;
-    }
-
-    T *getFirst()
-    {
-        Node *temp = root;
-        if (temp == nullptr)
+        const Node *node = findNode(key);
+        if (node == nullptr)
             return nullptr;
-        while (temp->left != nullptr)
-            temp = temp->left;
-        return &temp->data;
+
+        return &node->data;
     }
 
-    /** Find the next larger ID so records can be visited in order. */
-    T *getNext(int id)
+    bool update(const T &value)
     {
-        Node *temp = root;
-        Node *next = nullptr;
-        while (temp != nullptr)
+        Node *node = findNode(getKey(value));
+        if (node == nullptr)
+            return false;
+
+        node->data = value;
+        return true;
+    }
+
+    bool remove(const Key &key)
+    {
+        return remove(root, key);
+    }
+
+    const T *getFirst() const
+    {
+        const Node *node = root;
+        if (node == nullptr)
+            return nullptr;
+
+        while (node->left != nullptr)
+            node = node->left;
+
+        return &node->data;
+    }
+
+    const T *getNext(const Key &key) const
+    {
+        const Node *node = root;
+        const Node *next = nullptr;
+
+        while (node != nullptr)
         {
-            if (temp->data.id > id)
+            if (key < getKey(node->data))
             {
-                next = temp;
-                temp = temp->left;
+                next = node;
+                node = node->left;
             }
             else
-                temp = temp->right;
+                node = node->right;
         }
+
         if (next == nullptr)
             return nullptr;
+
         return &next->data;
     }
-
-    ~BinarySearchTree() { clear(root); }
 };
