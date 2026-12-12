@@ -8,28 +8,18 @@ Page {
 
     required property var auth
     required property var dashboardModel
-    required property var satelliteModel
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
         spacing: 20
 
-        RowLayout {
+        Label {
             Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Welcome back, %1").arg(root.auth.currentUserName)
-                font.pixelSize: 26
-                font.bold: true
-                elide: Text.ElideRight
-            }
-
-            Button {
-                text: qsTr("Log out")
-                onClicked: root.auth.logout()
-            }
+            text: qsTr("Welcome back, %1").arg(root.auth.currentUserName)
+            font.pixelSize: 26
+            font.bold: true
+            elide: Text.ElideRight
         }
 
         RowLayout {
@@ -53,11 +43,6 @@ Page {
                 title: qsTr("Pending alerts")
                 value: root.dashboardModel.pendingAlerts
             }
-        }
-
-        SatellitePanel {
-            Layout.fillWidth: true
-            satelliteModel: root.satelliteModel
         }
 
         Item {

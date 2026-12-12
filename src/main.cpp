@@ -12,6 +12,7 @@
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
 #include "features/dashboard/presentation/cpp/DashboardViewModel.h"
 #include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
+#include "features/satellites/infrastructure/persistence/JsonSatelliteStorage.h"
 #include "features/satellites/presentation/cpp/SatelliteViewModel.h"
 
 int main(int argc, char *argv[])
@@ -38,18 +39,25 @@ int main(int argc, char *argv[])
         satellite::authentication::AuthViewModel authViewModel(authenticationService);
         satellite::dashboard::DashboardViewModel dashboardViewModel;
 
-        satellite::satellites::SatelliteCatalog satelliteCatalog;
+        satellite::satellites::JsonSatelliteStorage satelliteStorage;
+        satellite::satellites::SatelliteCatalog satelliteCatalog(satelliteStorage);
         satellite::satellites::SatelliteViewModel satelliteModel(satelliteCatalog);
+
+        dashboardViewModel.setCounts(
+            satelliteCatalog.totalSatellites(),
+            satelliteCatalog.activeSatellites(),
+            dashboardViewModel.pendingAlerts()
+        );
 
         QObject::connect(
             &satelliteModel,
             &satellite::satellites::SatelliteViewModel::satelliteAdded,
             &dashboardViewModel,
-            [&dashboardViewModel](bool active)
+            [&dashboardViewModel, &satelliteCatalog](bool)
             {
                 dashboardViewModel.setCounts(
-                    dashboardViewModel.totalSatellites() + 1,
-                    dashboardViewModel.activeSatellites() + (active ? 1 : 0),
+                    satelliteCatalog.totalSatellites(),
+                    satelliteCatalog.activeSatellites(),
                     dashboardViewModel.pendingAlerts()
                 );
             }
@@ -71,7 +79,8 @@ int main(int argc, char *argv[])
             {
                 QCoreApplication::exit(-1);
             },
-            Qt::QueuedConnection);
+            Qt::QueuedConnection
+        );
 
         engine.loadFromModule(
             "Vector",

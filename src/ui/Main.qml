@@ -20,7 +20,6 @@ ApplicationWindow {
 
     StackView {
         id: stackView
-
         anchors.fill: parent
         initialItem: loginPageComponent
     }
@@ -50,12 +49,83 @@ ApplicationWindow {
     }
 
     Component {
-        id: dashboardPageComponent
+        id: workspaceComponent
 
-        DashboardPage {
-            auth: root.auth
-            dashboardModel: root.dashboardModel
-            satelliteModel: root.satelliteModel
+        Page {
+            RowLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                Frame {
+                    Layout.preferredWidth: 160
+                    Layout.fillHeight: true
+                    padding: 12
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 8
+
+                        Button {
+                            Layout.fillWidth: true
+                            text: qsTr("Dashboard")
+                            highlighted: pages.currentIndex === 0
+                            onClicked: pages.currentIndex = 0
+                        }
+
+                        Button {
+                            Layout.fillWidth: true
+                            text: qsTr("Satellites")
+                            highlighted: pages.currentIndex === 1
+                            onClicked: pages.currentIndex = 1
+                        }
+
+                        Item {
+                            Layout.fillHeight: true
+                        }
+
+                        Button {
+                            Layout.fillWidth: true
+                            text: qsTr("Log out")
+                            onClicked: root.auth.logout()
+                        }
+                    }
+                }
+
+                StackLayout {
+                    id: pages
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: 0
+
+                    DashboardPage {
+                        auth: root.auth
+                        dashboardModel: root.dashboardModel
+                    }
+
+                    Page {
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 24
+                            spacing: 20
+
+                            Label {
+                                text: qsTr("Satellites")
+                                font.pixelSize: 26
+                                font.bold: true
+                            }
+
+                            SatellitePanel {
+                                Layout.fillWidth: true
+                                satelliteModel: root.satelliteModel
+                            }
+
+                            Item {
+                                Layout.fillHeight: true
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -67,7 +137,7 @@ ApplicationWindow {
         }
 
         function onAuthenticationSucceeded() {
-            stackView.replace(dashboardPageComponent)
+            stackView.replace(workspaceComponent)
         }
 
         function onLoggedOut() {
