@@ -111,6 +111,24 @@ bool SatelliteCatalog::updateSatellite(Satellite satellite)
     return true;
 }
 
+bool SatelliteCatalog::deleteSatellite(const QString &catalogId)
+{
+    const QString id = catalogId.trimmed();
+    SatelliteCatalogData updated = m_data;
+
+    const qsizetype removed = updated.satellites.removeIf([&id](const Satellite &satellite)
+    {
+        return satellite.catalogId == id;
+    });
+
+    if (removed == 0 || !m_storage.save(m_data, updated))
+        return false;
+
+    m_tree.remove(id);
+    m_data = std::move(updated);
+    return true;
+}
+
 int SatelliteCatalog::totalSatellites() const
 {
     return static_cast<int>(m_data.satellites.size());

@@ -7,6 +7,7 @@ RowLayout {
 
     required property var satelliteModel
     property string formMessage: ""
+    property string searchMessage: ""
     property string editingId: ""
     property var addDraft: ({})
     property var result: ({})
@@ -15,6 +16,7 @@ RowLayout {
     spacing: 16
 
     function search() {
+        root.searchMessage = ""
         root.result = root.satelliteModel.findById(searchId.text)
         root.hasSearched = true
     }
@@ -158,7 +160,10 @@ RowLayout {
                     id: searchId
                     Layout.fillWidth: true
                     placeholderText: qsTr("Enter catalog ID")
-                    onTextChanged: root.hasSearched = false
+                    onTextChanged: {
+                        root.hasSearched = false
+                        root.searchMessage = ""
+                    }
                     onAccepted: root.search()
                 }
 
@@ -184,12 +189,68 @@ RowLayout {
                     : qsTr("No satellite found with that ID.")
             }
 
-            Button {
+            RowLayout {
                 visible: root.hasSearched && Boolean(root.result.catalogId)
                 enabled: root.editingId.length === 0
-                text: qsTr("Edit")
-                onClicked: root.beginEdit()
+
+                Button {
+                    text: qsTr("Edit")
+                    onClicked: root.beginEdit()
+                }
+
+                Button {
+                    text: qsTr("Delete")
+                    onClicked: {
+                        deleteDialog.catalogId = root.result.catalogId
+                        deleteDialog.satelliteName = root.result.name
+                        deleteDialog.open()
+                    }
+                }
             }
+
+            Label {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: root.searchMessage
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
+
+    Dialog {
+        id: deleteDialog
+
+        property string catalogId: ""
+        property string satelliteName: ""
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: 360
+        modal: true
+        title: qsTr("Delete %1?").arg(deleteDialog.catalogId)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        Component.onCompleted: standardButton(Dialog.Ok).text = qsTr("Delete satellite")
+        onOpened: standardButton(Dialog.Cancel).forceActiveFocus()
+
+        contentItem: Label {
+            text: qsTr("%1 will be permanently deleted.").arg(deleteDialog.satelliteName)
+            wrapMode: Text.WordWrap
+        }
+
+        onAccepted: {
+            const id = deleteDialog.catalogId
+            const error = root.satelliteModel.deleteSatellite(id)
+
+            if (error) {
+                root.searchMessage = error
+                return
+            }
+
+            root.result = ({})
+            root.hasSearched = false
+            searchId.clear()
+            root.searchMessage = qsTr("%1 deleted.").arg(id)
         }
     }
 }

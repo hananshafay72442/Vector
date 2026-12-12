@@ -32,6 +32,8 @@ public:
         bool active
     );
 
+    Q_INVOKABLE QString deleteSatellite(const QString &catalogId);
+
 signals:
     void catalogChanged();
 

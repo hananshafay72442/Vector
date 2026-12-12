@@ -13,6 +13,7 @@ public:
     QString addSatellite(Satellite satellite);
     const Satellite *findById(const QString &catalogId) const;
     bool updateSatellite(Satellite satellite);
+    bool deleteSatellite(const QString &catalogId);
 
     int totalSatellites() const;
     int activeSatellites() const;

@@ -100,4 +100,16 @@ QString SatelliteViewModel::updateSatellite(
     emit catalogChanged();
     return {};
 }
+
+QString SatelliteViewModel::deleteSatellite(const QString &catalogId)
+{
+    if (m_catalog.findById(catalogId) == nullptr)
+        return tr("No satellite found with that ID.");
+
+    if (!m_catalog.deleteSatellite(catalogId))
+        return tr("Could not delete the satellite.");
+
+    emit catalogChanged();
+    return {};
+}
 }
