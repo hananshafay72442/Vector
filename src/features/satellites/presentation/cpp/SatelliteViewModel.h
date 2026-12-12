@@ -24,8 +24,16 @@ public:
 
     Q_INVOKABLE QVariantMap findById(const QString &catalogId) const;
 
+    Q_INVOKABLE QString updateSatellite(
+        const QString &catalogId,
+        const QString &name,
+        const QString &launchDate,
+        const QString &orbitType,
+        bool active
+    );
+
 signals:
-    void satelliteAdded(bool active);
+    void catalogChanged();
 
 private:
     SatelliteCatalog &m_catalog;

@@ -6,7 +6,9 @@ RowLayout {
     id: root
 
     required property var satelliteModel
-    property string addMessage: ""
+    property string formMessage: ""
+    property string editingId: ""
+    property var addDraft: ({})
     property var result: ({})
     property bool hasSearched: false
 
@@ -17,8 +19,67 @@ RowLayout {
         root.hasSearched = true
     }
 
+    function beginEdit() {
+        root.addDraft = {
+            name: nameField.text,
+            launchDate: dateField.text,
+            orbitIndex: orbit.currentIndex,
+            active: active.checked
+        }
+
+        root.editingId = root.result.catalogId
+        root.formMessage = ""
+        nameField.text = root.result.name
+        dateField.text = root.result.launchDate
+        orbit.currentIndex = orbit.find(root.result.orbitType)
+        active.checked = root.result.active
+        nameField.forceActiveFocus()
+    }
+
+    function finishEdit() {
+        nameField.text = root.addDraft.name
+        dateField.text = root.addDraft.launchDate
+        orbit.currentIndex = root.addDraft.orbitIndex
+        active.checked = root.addDraft.active
+        root.addDraft = ({})
+        root.editingId = ""
+    }
+
+    function submit() {
+        if (root.editingId) {
+            const id = root.editingId
+            const error = root.satelliteModel.updateSatellite(
+                id, nameField.text, dateField.text, orbit.currentText, active.checked
+            )
+
+            if (error) {
+                root.formMessage = error
+                return
+            }
+
+            if (root.result.catalogId === id)
+                root.result = root.satelliteModel.findById(id)
+
+            root.finishEdit()
+            root.formMessage = qsTr("%1 updated.").arg(id)
+            return
+        }
+
+        const saved = root.satelliteModel.addSatellite(
+            nameField.text, dateField.text, orbit.currentText, active.checked
+        )
+
+        if (saved.catalogId) {
+            root.formMessage = qsTr("%1 added.").arg(saved.catalogId)
+            nameField.clear()
+            dateField.clear()
+        } else {
+            root.formMessage = saved.error
+        }
+    }
+
     GroupBox {
-        title: qsTr("Add satellite")
+        title: root.editingId ? qsTr("Edit %1").arg(root.editingId) : qsTr("Add satellite")
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
 
@@ -28,14 +89,14 @@ RowLayout {
 
             Label { text: qsTr("Name") }
             TextField {
-                id: addName
+                id: nameField
                 Layout.fillWidth: true
                 placeholderText: qsTr("Satellite name")
             }
 
             Label { text: qsTr("Launch date") }
             TextField {
-                id: addDate
+                id: dateField
                 Layout.fillWidth: true
                 placeholderText: "YYYY-MM-DD"
             }
@@ -54,21 +115,20 @@ RowLayout {
                 checked: true
             }
 
-            Button {
+            RowLayout {
                 Layout.columnSpan: 2
-                text: qsTr("Add satellite")
 
-                onClicked: {
-                    const saved = root.satelliteModel.addSatellite(
-                        addName.text, addDate.text, orbit.currentText, active.checked
-                    )
+                Button {
+                    text: root.editingId ? qsTr("Save changes") : qsTr("Add satellite")
+                    onClicked: root.submit()
+                }
 
-                    if (saved.catalogId) {
-                        root.addMessage = qsTr("%1 added.").arg(saved.catalogId)
-                        addName.clear()
-                        addDate.clear()
-                    } else {
-                        root.addMessage = saved.error
+                Button {
+                    visible: root.editingId.length > 0
+                    text: qsTr("Cancel edit")
+                    onClicked: {
+                        root.finishEdit()
+                        root.formMessage = ""
                     }
                 }
             }
@@ -77,7 +137,7 @@ RowLayout {
                 Layout.columnSpan: 2
                 Layout.fillWidth: true
                 visible: text.length > 0
-                text: root.addMessage
+                text: root.formMessage
                 wrapMode: Text.WordWrap
             }
         }
@@ -122,6 +182,13 @@ RowLayout {
                         .arg(root.result.orbitType)
                         .arg(root.result.active ? qsTr("Active") : qsTr("Inactive"))
                     : qsTr("No satellite found with that ID.")
+            }
+
+            Button {
+                visible: root.hasSearched && Boolean(root.result.catalogId)
+                enabled: root.editingId.length === 0
+                text: qsTr("Edit")
+                onClicked: root.beginEdit()
             }
         }
     }

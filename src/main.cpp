@@ -24,7 +24,6 @@ int main(int argc, char *argv[])
 
     try
     {
-        // Create infrastructure dependencies
         satellite::authentication::JsonUserRepository userRepository;
         satellite::authentication::Argon2idPasswordHasher passwordHasher;
 
@@ -43,24 +42,21 @@ int main(int argc, char *argv[])
         satellite::satellites::SatelliteCatalog satelliteCatalog(satelliteStorage);
         satellite::satellites::SatelliteViewModel satelliteModel(satelliteCatalog);
 
-        dashboardViewModel.setCounts(
-            satelliteCatalog.totalSatellites(),
-            satelliteCatalog.activeSatellites(),
-            dashboardViewModel.pendingAlerts()
-        );
+        const auto refreshDashboard = [&dashboardViewModel, &satelliteCatalog]()
+        {
+            dashboardViewModel.setCounts(
+                satelliteCatalog.totalSatellites(),
+                satelliteCatalog.activeSatellites(),
+                dashboardViewModel.pendingAlerts()
+            );
+        };
 
+        refreshDashboard();
         QObject::connect(
             &satelliteModel,
-            &satellite::satellites::SatelliteViewModel::satelliteAdded,
+            &satellite::satellites::SatelliteViewModel::catalogChanged,
             &dashboardViewModel,
-            [&dashboardViewModel, &satelliteCatalog](bool)
-            {
-                dashboardViewModel.setCounts(
-                    satelliteCatalog.totalSatellites(),
-                    satelliteCatalog.activeSatellites(),
-                    dashboardViewModel.pendingAlerts()
-                );
-            }
+            refreshDashboard
         );
 
         QQmlApplicationEngine engine;
@@ -82,9 +78,7 @@ int main(int argc, char *argv[])
             Qt::QueuedConnection
         );
 
-        engine.loadFromModule(
-            "Vector",
-            "Main");
+        engine.loadFromModule("Vector", "Main");
 
         if (engine.rootObjects().isEmpty())
             return -1;

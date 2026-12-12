@@ -7,6 +7,18 @@
 
 namespace satellite::satellites
 {
+namespace
+{
+bool hasValidFields(const Satellite &satellite)
+{
+    const int orbit = static_cast<int>(satellite.orbitType);
+    return !satellite.name.isEmpty() &&
+        !satellite.launchDate.toString(Qt::ISODate).isEmpty() &&
+        orbit >= static_cast<int>(OrbitType::LEO) &&
+        orbit <= static_cast<int>(OrbitType::GEO);
+}
+}
+
 SatelliteCatalog::SatelliteCatalog(ISatelliteStorage &storage)
     : m_storage(storage), m_data(storage.load())
 {
@@ -40,7 +52,7 @@ QString SatelliteCatalog::addSatellite(Satellite satellite)
 {
     satellite.name = satellite.name.trimmed();
 
-    if (satellite.name.isEmpty() || !satellite.launchDate.isValid() ||
+    if (!hasValidFields(satellite) ||
         m_data.nextId == std::numeric_limits<quint64>::max())
     {
         return {};
@@ -67,6 +79,36 @@ QString SatelliteCatalog::addSatellite(Satellite satellite)
 const Satellite *SatelliteCatalog::findById(const QString &catalogId) const
 {
     return m_tree.search(catalogId.trimmed());
+}
+
+bool SatelliteCatalog::updateSatellite(Satellite satellite)
+{
+    satellite.catalogId = satellite.catalogId.trimmed();
+    satellite.name = satellite.name.trimmed();
+
+    if (!hasValidFields(satellite))
+        return false;
+
+    SatelliteCatalogData updated = m_data;
+    const auto record = std::find_if(
+        updated.satellites.begin(),
+        updated.satellites.end(),
+        [&satellite](const Satellite &existing)
+        {
+            return existing.catalogId == satellite.catalogId;
+        }
+    );
+
+    if (record == updated.satellites.end())
+        return false;
+
+    *record = satellite;
+    if (!m_storage.save(m_data, updated))
+        return false;
+
+    m_tree.update(satellite);
+    m_data = std::move(updated);
+    return true;
 }
 
 int SatelliteCatalog::totalSatellites() const
