@@ -9,6 +9,7 @@ ApplicationWindow {
     required property var auth
     required property var dashboardModel
     required property var satelliteModel
+    required property var telemetryModel
 
     width: 1100
     height: 700
@@ -79,6 +80,13 @@ ApplicationWindow {
                             onClicked: pages.currentIndex = 1
                         }
 
+                        Button {
+                            Layout.fillWidth: true
+                            text: qsTr("Telemetry")
+                            highlighted: pages.currentIndex === 2
+                            onClicked: pages.currentIndex = 2
+                        }
+
                         Item {
                             Layout.fillHeight: true
                         }
@@ -123,6 +131,11 @@ ApplicationWindow {
                                 Layout.fillHeight: true
                             }
                         }
+                    }
+
+                    TelemetryPage {
+                        satelliteModel: root.satelliteModel
+                        telemetryModel: root.telemetryModel
                     }
                 }
             }

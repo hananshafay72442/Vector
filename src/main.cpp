@@ -1,19 +1,21 @@
+#include <QCoreApplication>
+#include <QDebug>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
-#include <QCoreApplication>
 #include <QVariant>
-#include <QDebug>
 
 #include <exception>
 
+#include "features/authentication/application/AuthenticationService.h"
 #include "features/authentication/infrastructure/persistence/JsonUserRepository.h"
 #include "features/authentication/infrastructure/security/Argon2idPasswordHasher.h"
-#include "features/authentication/application/AuthenticationService.h"
+#include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
 #include "features/dashboard/presentation/cpp/DashboardViewModel.h"
-#include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
 #include "features/satellites/infrastructure/persistence/JsonSatelliteStorage.h"
 #include "features/satellites/presentation/cpp/SatelliteViewModel.h"
+#include "features/telemetry/application/TelemetryService.h"
+#include "features/telemetry/presentation/cpp/TelemetryViewModel.h"
 
 int main(int argc, char *argv[])
 {
@@ -26,7 +28,6 @@ int main(int argc, char *argv[])
     {
         satellite::authentication::JsonUserRepository userRepository;
         satellite::authentication::Argon2idPasswordHasher passwordHasher;
-
         satellite::authentication::WindowsRememberedSessionStore rememberedSessionStore;
 
         satellite::authentication::AuthenticationService authenticationService(
@@ -34,7 +35,6 @@ int main(int argc, char *argv[])
             passwordHasher,
             rememberedSessionStore
         );
-
         satellite::authentication::AuthViewModel authViewModel(authenticationService);
         satellite::dashboard::DashboardViewModel dashboardViewModel;
 
@@ -42,16 +42,20 @@ int main(int argc, char *argv[])
         satellite::satellites::SatelliteCatalog satelliteCatalog(satelliteStorage);
         satellite::satellites::SatelliteViewModel satelliteModel(satelliteCatalog);
 
-        const auto refreshDashboard = [&dashboardViewModel, &satelliteCatalog]()
+        satellite::telemetry::TelemetryService telemetryService(satelliteCatalog);
+        satellite::telemetry::TelemetryViewModel telemetryModel(telemetryService);
+
+        const auto refreshDashboard = [&dashboardViewModel, &satelliteCatalog, &telemetryModel]()
         {
             dashboardViewModel.setCounts(
                 satelliteCatalog.totalSatellites(),
                 satelliteCatalog.activeSatellites(),
-                dashboardViewModel.pendingAlerts()
+                telemetryModel.pendingAlertCount()
             );
         };
 
         refreshDashboard();
+
         QObject::connect(
             &satelliteModel,
             &satellite::satellites::SatelliteViewModel::catalogChanged,
@@ -59,12 +63,27 @@ int main(int argc, char *argv[])
             refreshDashboard
         );
 
+        QObject::connect(
+            &telemetryModel,
+            &satellite::telemetry::TelemetryViewModel::alertsChanged,
+            &dashboardViewModel,
+            refreshDashboard
+        );
+
+        QObject::connect(
+            &satelliteModel,
+            &satellite::satellites::SatelliteViewModel::satelliteDeleted,
+            &telemetryModel,
+            &satellite::telemetry::TelemetryViewModel::removeSatelliteReading
+        );
+
         QQmlApplicationEngine engine;
 
         engine.setInitialProperties({
             {"auth", QVariant::fromValue(static_cast<QObject *>(&authViewModel))},
             {"dashboardModel", QVariant::fromValue(static_cast<QObject *>(&dashboardViewModel))},
-            {"satelliteModel", QVariant::fromValue(static_cast<QObject *>(&satelliteModel))}
+            {"satelliteModel", QVariant::fromValue(static_cast<QObject *>(&satelliteModel))},
+            {"telemetryModel", QVariant::fromValue(static_cast<QObject *>(&telemetryModel))}
         });
 
         QObject::connect(
@@ -88,9 +107,7 @@ int main(int argc, char *argv[])
     }
     catch (const std::exception &error)
     {
-        qCritical() << "Application initialization failed:"
-                    << error.what();
-
+        qCritical() << "Application initialization failed:" << error.what();
         return -1;
     }
 }

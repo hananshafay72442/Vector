@@ -62,6 +62,12 @@ qt_add_executable(appVector
     src/features/authentication/application/IRememberedSessionStore.h
     src/features/authentication/infrastructure/security/WindowsRememberedSessionStore.h
     src/features/authentication/infrastructure/security/WindowsRememberedSessionStore.cpp
+    src/core/data_structures/Queue.h
+    src/features/telemetry/domain/TelemetryAlert.h
+    src/features/telemetry/application/TelemetryService.h
+    src/features/telemetry/application/TelemetryService.cpp
+    src/features/telemetry/presentation/cpp/TelemetryViewModel.h
+    src/features/telemetry/presentation/cpp/TelemetryViewModel.cpp
 )
 
 qt_add_qml_module(appVector
@@ -74,6 +80,7 @@ qt_add_qml_module(appVector
         src/features/dashboard/presentation/qml/components/SummaryCard.qml
         src/features/dashboard/presentation/qml/DashboardPage.qml
         src/features/satellites/presentation/qml/SatellitePanel.qml
+        src/features/satellites/presentation/qml/TelemetryPage.qml
     SOURCES
         src/features/authentication/presentation/cpp/AuthViewModel.cpp
         src/features/authentication/presentation/cpp/AuthViewModel.h

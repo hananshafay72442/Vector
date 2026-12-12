@@ -126,6 +126,7 @@ QString SatelliteViewModel::deleteSatellite(const QString &catalogId)
     if (!m_catalog.deleteSatellite(catalogId))
         return tr("Could not delete the satellite.");
 
+    emit satelliteDeleted(catalogId.trimmed());
     emit catalogChanged();
     return {};
 }

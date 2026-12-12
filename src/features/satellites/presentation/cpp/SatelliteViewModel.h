@@ -40,7 +40,7 @@ public:
 
 signals:
     void catalogChanged();
-
+    void satelliteDeleted(const QString &catalogId);
 private:
     SatelliteCatalog &m_catalog;
 };
