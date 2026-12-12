@@ -11,6 +11,7 @@ public:
     explicit SatelliteCatalog(ISatelliteStorage &storage);
 
     QString addSatellite(Satellite satellite);
+    QList<Satellite> listSatellites() const;
     const Satellite *findById(const QString &catalogId) const;
     bool updateSatellite(Satellite satellite);
     bool deleteSatellite(const QString &catalogId);

@@ -35,11 +35,34 @@ QString readFields(
     record.active = active;
     return {};
 }
+
+QVariantMap satelliteToMap(const Satellite &record)
+{
+    return {
+        {"catalogId", record.catalogId},
+        {"name", record.name},
+        {"launchDate", record.launchDate.toString(Qt::ISODate)},
+        {"orbitType", orbitNames.value(static_cast<int>(record.orbitType))},
+        {"active", record.active}
+    };
+}
 }
 
 SatelliteViewModel::SatelliteViewModel(SatelliteCatalog &catalog, QObject *parent)
     : QObject(parent), m_catalog(catalog)
 {
+}
+
+QVariantList SatelliteViewModel::satellites() const
+{
+    const QList<Satellite> records = m_catalog.listSatellites();
+    QVariantList result;
+    result.reserve(records.size());
+
+    for (const Satellite &record : records)
+        result.append(satelliteToMap(record));
+
+    return result;
 }
 
 QVariantMap SatelliteViewModel::addSatellite(
@@ -68,13 +91,7 @@ QVariantMap SatelliteViewModel::findById(const QString &catalogId) const
     if (record == nullptr)
         return {};
 
-    return {
-        {"catalogId", record->catalogId},
-        {"name", record->name},
-        {"launchDate", record->launchDate.toString(Qt::ISODate)},
-        {"orbitType", orbitNames.value(static_cast<int>(record->orbitType))},
-        {"active", record->active}
-    };
+    return satelliteToMap(*record);
 }
 
 QString SatelliteViewModel::updateSatellite(

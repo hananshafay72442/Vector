@@ -76,6 +76,20 @@ QString SatelliteCatalog::addSatellite(Satellite satellite)
     return satellite.catalogId;
 }
 
+QList<Satellite> SatelliteCatalog::listSatellites() const
+{
+    QList<Satellite> satellites;
+    satellites.reserve(m_data.satellites.size());
+
+    for (const Satellite *record = m_tree.getFirst(); record != nullptr;
+         record = m_tree.getNext(record->catalogId))
+    {
+        satellites.append(*record);
+    }
+
+    return satellites;
+}
+
 const Satellite *SatelliteCatalog::findById(const QString &catalogId) const
 {
     return m_tree.search(catalogId.trimmed());

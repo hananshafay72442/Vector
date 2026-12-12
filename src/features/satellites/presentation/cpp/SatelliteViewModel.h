@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 #include <QVariantMap>
 
 #include "../../application/SatelliteCatalog.h"
@@ -11,9 +12,12 @@ namespace satellite::satellites
 class SatelliteViewModel : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QVariantList satellites READ satellites NOTIFY catalogChanged)
 
 public:
     explicit SatelliteViewModel(SatelliteCatalog &catalog, QObject *parent = nullptr);
+
+    QVariantList satellites() const;
 
     Q_INVOKABLE QVariantMap addSatellite(
         const QString &name,
