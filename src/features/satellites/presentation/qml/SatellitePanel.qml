@@ -53,6 +53,20 @@ ColumnLayout {
         }
 
         Button {
+            text: qsTr("Undo last edit")
+            enabled: root.satelliteModel.canUndoEdit
+            onClicked: {
+                const result = root.satelliteModel.undoLastEdit()
+                if (result.catalogId) {
+                    root.showSatellite(result.catalogId)
+                    root.message = qsTr("Last edit to %1 undone.").arg(result.catalogId)
+                } else {
+                    root.message = result.error || ""
+                }
+            }
+        }
+
+        Button {
             text: qsTr("Add satellite")
             highlighted: true
             onClicked: editor.openFor({})

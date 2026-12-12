@@ -41,7 +41,7 @@ QString readFields(
     if (orbitIndex < 0)
         return SatelliteViewModel::tr("Choose an orbit type.");
 
-    record.name = name;
+    record.name = name.trimmed();
     record.launchDate = date;
     record.orbitType = static_cast<OrbitType>(orbitIndex);
     record.active = active;
@@ -77,6 +77,11 @@ QVariantList SatelliteViewModel::satellites() const
         result.append(satelliteToMap(record));
 
     return result;
+}
+
+bool SatelliteViewModel::canUndoEdit() const
+{
+    return !m_editHistory.isEmpty();
 }
 
 QVariantMap SatelliteViewModel::addSatellite(
@@ -127,11 +132,50 @@ QString SatelliteViewModel::updateSatellite(
     if (!error.isEmpty())
         return error;
 
+    if (record.name == existing->name &&
+        record.launchDate == existing->launchDate &&
+        record.orbitType == existing->orbitType &&
+        record.active == existing->active &&
+        record.lastChargedOn == existing->lastChargedOn)
+    {
+        return {};
+    }
+
+    m_editHistory.push(*existing);
     if (!m_catalog.updateSatellite(record))
+    {
+        m_editHistory.pop();
         return tr("Could not save the changes.");
+    }
 
     emit catalogChanged();
     return {};
+}
+
+QVariantMap SatelliteViewModel::undoLastEdit()
+{
+    if (!canUndoEdit())
+        return {{"error", tr("There are no edits to undo.")}};
+
+    const Satellite &previous = m_editHistory.peek();
+    const QString catalogId = previous.catalogId;
+
+    if (!m_catalog.updateSatellite(previous))
+        return {{"error", tr("Could not undo the last edit.")}};
+
+    m_editHistory.pop();
+    discardDeletedEdits();
+    emit catalogChanged();
+    return {{"catalogId", catalogId}};
+}
+
+void SatelliteViewModel::discardDeletedEdits()
+{
+    while (!m_editHistory.isEmpty() &&
+           m_catalog.findById(m_editHistory.peek().catalogId) == nullptr)
+    {
+        m_editHistory.pop();
+    }
 }
 
 QString SatelliteViewModel::deleteSatellite(const QString &catalogId)
@@ -142,6 +186,7 @@ QString SatelliteViewModel::deleteSatellite(const QString &catalogId)
     if (!m_catalog.deleteSatellite(catalogId))
         return tr("Could not delete the satellite.");
 
+    discardDeletedEdits();
     emit catalogChanged();
     return {};
 }
