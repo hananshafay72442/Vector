@@ -28,7 +28,8 @@ QJsonObject catalogToJson(const SatelliteCatalogData &data)
             {"name", satellite.name},
             {"launchDate", satellite.launchDate.toString(Qt::ISODate)},
             {"orbitType", static_cast<int>(satellite.orbitType)},
-            {"active", satellite.active}
+            {"active", satellite.active},
+            {"lastChargedOn", satellite.lastChargedOn.toString(Qt::ISODate)}
         });
     }
 
@@ -46,6 +47,13 @@ Satellite satelliteFromJson(const QJsonValue &value, quint64 nextId)
     const QDate date = QDate::fromString(record.value("launchDate").toString(), Qt::ISODate);
     const int orbit = record.value("orbitType").toInt(-1);
     const QJsonValue active = record.value("active");
+    const QJsonValue chargeValue = record.value("lastChargedOn");
+    const QString chargeText = chargeValue.toString();
+    const QDate chargeDate = QDate::fromString(chargeText, Qt::ISODate);
+    const bool validCharge = chargeValue.isUndefined() ||
+        (chargeValue.isString() && (chargeText.isEmpty() ||
+         (chargeDate.isValid() && chargeDate >= date &&
+          chargeDate.toString(Qt::ISODate) == chargeText)));
 
     bool numberOk = false;
     const quint64 number = catalogId.mid(4).toULongLong(&numberOk);
@@ -55,12 +63,12 @@ Satellite satelliteFromJson(const QJsonValue &value, quint64 nextId)
         catalogId != QStringLiteral("SAT-%1").arg(number, 3, 10, QLatin1Char('0')) ||
         name.trimmed().isEmpty() || !date.isValid() ||
         orbit < static_cast<int>(OrbitType::LEO) ||
-        orbit > static_cast<int>(OrbitType::GEO) || !active.isBool())
+        orbit > static_cast<int>(OrbitType::GEO) || !active.isBool() || !validCharge)
     {
         throw std::runtime_error("Invalid satellite record in satellites.json.");
     }
 
-    return {catalogId, name, date, static_cast<OrbitType>(orbit), active.toBool()};
+    return {catalogId, name, date, static_cast<OrbitType>(orbit), active.toBool(), chargeDate};
 }
 }
 

@@ -19,5 +19,6 @@ struct Satellite
     QDate launchDate;
     OrbitType orbitType = OrbitType::LEO;
     bool active = false;
+    QDate lastChargedOn;
 };
 }

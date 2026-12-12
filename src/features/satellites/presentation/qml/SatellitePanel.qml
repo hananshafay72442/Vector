@@ -168,6 +168,8 @@ ColumnLayout {
 
         property string catalogId: ""
         property string error: ""
+        property string launchDate: ""
+        property string chargeDate: ""
 
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -181,7 +183,8 @@ ColumnLayout {
             editor.catalogId = record.catalogId || ""
             editor.error = ""
             nameField.text = record.name || ""
-            dateField.text = record.launchDate || ""
+            editor.launchDate = record.launchDate || ""
+            editor.chargeDate = record.lastChargedOn || ""
             orbitBox.currentIndex = record.orbitType ? orbitBox.find(record.orbitType) : 0
             activeBox.checked = record.catalogId ? record.active : true
             editor.open()
@@ -192,11 +195,13 @@ ColumnLayout {
 
             if (id) {
                 editor.error = root.satelliteModel.updateSatellite(
-                    id, nameField.text, dateField.text, orbitBox.currentText, activeBox.checked
+                    id, nameField.text, editor.launchDate, orbitBox.currentText,
+                    activeBox.checked, editor.chargeDate
                 )
             } else {
                 const saved = root.satelliteModel.addSatellite(
-                    nameField.text, dateField.text, orbitBox.currentText, activeBox.checked
+                    nameField.text, editor.launchDate, orbitBox.currentText,
+                    activeBox.checked, editor.chargeDate
                 )
                 id = saved.catalogId || ""
                 editor.error = saved.error || ""
@@ -227,10 +232,18 @@ ColumnLayout {
                 }
 
                 Label { text: qsTr("Launch date") }
-                TextField {
-                    id: dateField
+                Button {
                     Layout.fillWidth: true
-                    placeholderText: "YYYY-MM-DD"
+                    text: editor.launchDate || qsTr("Choose date")
+                    onClicked: datePicker.openFor(false)
+                }
+
+                Label { text: qsTr("Last charged") }
+                Button {
+                    Layout.fillWidth: true
+                    text: editor.chargeDate || qsTr("Choose date (optional)")
+                    enabled: editor.launchDate.length > 0
+                    onClicked: datePicker.openFor(true)
                 }
 
                 Label { text: qsTr("Orbit") }
@@ -266,6 +279,147 @@ ColumnLayout {
                     text: qsTr("Save")
                     highlighted: true
                     onClicked: editor.save()
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: datePicker
+
+        property bool pickingChargeDate: false
+        property string today: ""
+        readonly property string selectedDate:
+            pickingChargeDate ? editor.chargeDate : editor.launchDate
+        readonly property string minimumDate:
+            pickingChargeDate ? editor.launchDate : ""
+        readonly property string maximumDate:
+            pickingChargeDate ? today : ""
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: 360
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        title: pickingChargeDate ? qsTr("Choose last charge date") : qsTr("Choose launch date")
+
+        function openFor(chargeDate) {
+            datePicker.pickingChargeDate = chargeDate
+            datePicker.today = Qt.formatDate(new Date(), "yyyy-MM-dd")
+
+            let date = datePicker.selectedDate || datePicker.today
+            if (datePicker.minimumDate && date < datePicker.minimumDate)
+                date = datePicker.minimumDate
+            if (datePicker.maximumDate && date > datePicker.maximumDate)
+                date = datePicker.maximumDate
+
+            yearBox.value = Number(date.slice(0, 4))
+            monthBox.currentIndex = Number(date.slice(5, 7)) - 1
+            datePicker.open()
+        }
+
+        function dateText(year, month, day) {
+            return ("000" + year).slice(-4) + "-"
+                + ("0" + (month + 1)).slice(-2) + "-"
+                + ("0" + day).slice(-2)
+        }
+
+        function isAllowed(date) {
+            return (!datePicker.minimumDate || date >= datePicker.minimumDate)
+                && (!datePicker.maximumDate || date <= datePicker.maximumDate)
+        }
+
+        function choose(date) {
+            if (datePicker.pickingChargeDate)
+                editor.chargeDate = date
+            else
+                editor.launchDate = date
+
+            datePicker.close()
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                ComboBox {
+                    id: monthBox
+
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Month")
+                    model: [
+                        qsTr("January"), qsTr("February"), qsTr("March"),
+                        qsTr("April"), qsTr("May"), qsTr("June"),
+                        qsTr("July"), qsTr("August"), qsTr("September"),
+                        qsTr("October"), qsTr("November"), qsTr("December")
+                    ]
+                }
+
+                SpinBox {
+                    id: yearBox
+
+                    Accessible.name: qsTr("Year")
+                    from: 1
+                    to: 9999
+                    value: 2000
+                    editable: true
+                    textFromValue: function(value) { return String(value) }
+                    valueFromText: function(text) { return Number(text) }
+                }
+            }
+
+            DayOfWeekRow {
+                Layout.fillWidth: true
+                locale: calendarGrid.locale
+                spacing: calendarGrid.spacing
+            }
+
+            MonthGrid {
+                id: calendarGrid
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 234
+                year: yearBox.value
+                month: monthBox.currentIndex
+                spacing: 4
+
+                delegate: Button {
+                    id: dayButton
+
+                    required property var model
+                    readonly property bool inMonth:
+                        model.month === calendarGrid.month && model.year === calendarGrid.year
+                    readonly property string dateValue:
+                        datePicker.dateText(model.year, model.month, model.day)
+
+                    text: String(model.day)
+                    Accessible.name: dateValue
+                    opacity: inMonth ? 1 : 0
+                    enabled: inMonth && datePicker.isAllowed(dateValue)
+                    highlighted: dateValue === datePicker.selectedDate
+                    onClicked: datePicker.choose(dateValue)
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                Button {
+                    text: qsTr("Clear date")
+                    visible: datePicker.pickingChargeDate && editor.chargeDate.length > 0
+                    onClicked: datePicker.choose("")
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: qsTr("Cancel")
+                    onClicked: datePicker.reject()
                 }
             }
         }

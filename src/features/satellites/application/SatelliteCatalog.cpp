@@ -14,6 +14,9 @@ bool hasValidFields(const Satellite &satellite)
     const int orbit = static_cast<int>(satellite.orbitType);
     return !satellite.name.isEmpty() &&
         !satellite.launchDate.toString(Qt::ISODate).isEmpty() &&
+        (!satellite.lastChargedOn.isValid() ||
+         (satellite.lastChargedOn >= satellite.launchDate &&
+          satellite.lastChargedOn <= QDate::currentDate())) &&
         orbit >= static_cast<int>(OrbitType::LEO) &&
         orbit <= static_cast<int>(OrbitType::GEO);
 }

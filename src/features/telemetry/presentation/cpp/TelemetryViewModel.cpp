@@ -1,5 +1,7 @@
 #include "TelemetryViewModel.h"
 
+#include <QTimer>
+
 namespace satellite::telemetry
 {
 TelemetryViewModel::TelemetryViewModel(
@@ -8,22 +10,31 @@ TelemetryViewModel::TelemetryViewModel(
 )
     : QObject(parent), m_service(service)
 {
+    refreshReadings();
+
+    auto *timer = new QTimer(this);
+    connect(timer, &QTimer::timeout, this, [this]()
+    {
+        refresh(true);
+    });
+    timer->start(15000);
 }
 
-QVariantMap TelemetryViewModel::signalReadings() const
+QVariantMap TelemetryViewModel::readings() const
 {
-    QVariantMap readings;
-    const auto &signalReadings = m_service.signalReadings();
+    QVariantMap result;
+    const auto &readings = m_service.readings();
 
-    for (auto it = signalReadings.cbegin(); it != signalReadings.cend(); ++it)
+    for (auto it = readings.cbegin(); it != readings.cend(); ++it)
     {
-        readings.insert(
-            it.key(),
-            it.value() ? QStringLiteral("Online") : QStringLiteral("Offline")
-        );
+        const auto &reading = it.value();
+        result.insert(it.key(), QVariantMap{
+            {"batteryPercent", reading.batteryPercent},
+            {"signalOnline", reading.signalOnline}
+        });
     }
 
-    return readings;
+    return result;
 }
 
 QVariantMap TelemetryViewModel::nextAlert() const
@@ -65,24 +76,6 @@ int TelemetryViewModel::pendingAlertCount() const
     return m_service.pendingAlertCount();
 }
 
-void TelemetryViewModel::simulateSignalLoss(const QString &catalogId)
-{
-    if (m_service.simulateSignalLoss(catalogId))
-    {
-        emit readingsChanged();
-        emit alertsChanged();
-    }
-}
-
-void TelemetryViewModel::simulateSignalRestored(const QString &catalogId)
-{
-    if (m_service.simulateSignalRestored(catalogId))
-    {
-        emit readingsChanged();
-        emit alertsChanged();
-    }
-}
-
 void TelemetryViewModel::acknowledgeNextAlert()
 {
     if (m_service.acknowledgeNextAlert())
@@ -91,11 +84,19 @@ void TelemetryViewModel::acknowledgeNextAlert()
     }
 }
 
-void TelemetryViewModel::removeSatelliteReading(const QString &catalogId)
+void TelemetryViewModel::refreshReadings()
 {
-    if (m_service.removeSatelliteReading(catalogId))
-    {
+    refresh(false);
+}
+
+void TelemetryViewModel::refresh(bool sampleSignal)
+{
+    const int previousCount = m_service.pendingAlertCount();
+
+    if (m_service.refresh(QDate::currentDate(), sampleSignal))
         emit readingsChanged();
-    }
+
+    if (m_service.pendingAlertCount() != previousCount)
+        emit alertsChanged();
 }
 }

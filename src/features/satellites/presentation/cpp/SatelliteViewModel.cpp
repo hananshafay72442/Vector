@@ -14,7 +14,8 @@ QString readFields(
     const QString &name,
     const QString &launchDate,
     const QString &orbitType,
-    bool active
+    bool active,
+    const QString &lastChargedOn
 )
 {
     if (name.trimmed().isEmpty())
@@ -25,6 +26,17 @@ QString readFields(
     if (!date.isValid() || date.toString(Qt::ISODate) != dateText)
         return SatelliteViewModel::tr("Enter a valid launch date in YYYY-MM-DD format.");
 
+    const QString chargeText = lastChargedOn.trimmed();
+    const QDate chargeDate = QDate::fromString(chargeText, Qt::ISODate);
+    if (!chargeText.isEmpty())
+    {
+        if (!chargeDate.isValid() || chargeDate.toString(Qt::ISODate) != chargeText)
+            return SatelliteViewModel::tr("Enter a valid last charge date in YYYY-MM-DD format.");
+
+        if (chargeDate < date || chargeDate > QDate::currentDate())
+            return SatelliteViewModel::tr("Last charge date must be between launch date and today.");
+    }
+
     const auto orbitIndex = orbitNames.indexOf(orbitType);
     if (orbitIndex < 0)
         return SatelliteViewModel::tr("Choose an orbit type.");
@@ -33,6 +45,7 @@ QString readFields(
     record.launchDate = date;
     record.orbitType = static_cast<OrbitType>(orbitIndex);
     record.active = active;
+    record.lastChargedOn = chargeDate;
     return {};
 }
 
@@ -43,7 +56,8 @@ QVariantMap satelliteToMap(const Satellite &record)
         {"name", record.name},
         {"launchDate", record.launchDate.toString(Qt::ISODate)},
         {"orbitType", orbitNames.value(static_cast<int>(record.orbitType))},
-        {"active", record.active}
+        {"active", record.active},
+        {"lastChargedOn", record.lastChargedOn.toString(Qt::ISODate)}
     };
 }
 }
@@ -69,11 +83,12 @@ QVariantMap SatelliteViewModel::addSatellite(
     const QString &name,
     const QString &launchDate,
     const QString &orbitType,
-    bool active
+    bool active,
+    const QString &lastChargedOn
 )
 {
     Satellite record;
-    const QString error = readFields(record, name, launchDate, orbitType, active);
+    const QString error = readFields(record, name, launchDate, orbitType, active, lastChargedOn);
     if (!error.isEmpty())
         return {{"error", error}};
 
@@ -99,7 +114,8 @@ QString SatelliteViewModel::updateSatellite(
     const QString &name,
     const QString &launchDate,
     const QString &orbitType,
-    bool active
+    bool active,
+    const QString &lastChargedOn
 )
 {
     const Satellite *existing = m_catalog.findById(catalogId);
@@ -107,7 +123,7 @@ QString SatelliteViewModel::updateSatellite(
         return tr("No satellite found with that ID.");
 
     Satellite record = *existing;
-    const QString error = readFields(record, name, launchDate, orbitType, active);
+    const QString error = readFields(record, name, launchDate, orbitType, active, lastChargedOn);
     if (!error.isEmpty())
         return error;
 
@@ -126,7 +142,6 @@ QString SatelliteViewModel::deleteSatellite(const QString &catalogId)
     if (!m_catalog.deleteSatellite(catalogId))
         return tr("Could not delete the satellite.");
 
-    emit satelliteDeleted(catalogId.trimmed());
     emit catalogChanged();
     return {};
 }

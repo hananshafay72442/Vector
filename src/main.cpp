@@ -72,9 +72,9 @@ int main(int argc, char *argv[])
 
         QObject::connect(
             &satelliteModel,
-            &satellite::satellites::SatelliteViewModel::satelliteDeleted,
+            &satellite::satellites::SatelliteViewModel::catalogChanged,
             &telemetryModel,
-            &satellite::telemetry::TelemetryViewModel::removeSatelliteReading
+            &satellite::telemetry::TelemetryViewModel::refreshReadings
         );
 
         QQmlApplicationEngine engine;

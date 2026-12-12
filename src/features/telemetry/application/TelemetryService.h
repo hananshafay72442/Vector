@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDate>
 #include <QHash>
 
 #include "../../../core/data_structures/Queue.h"
@@ -12,24 +13,29 @@ class SatelliteCatalog;
 
 namespace satellite::telemetry
 {
+struct TelemetryReading
+{
+    int batteryPercent = -1;
+    bool signalOnline = true;
+
+    bool operator==(const TelemetryReading &) const = default;
+};
+
 class TelemetryService
 {
 public:
     explicit TelemetryService(const satellites::SatelliteCatalog &catalog);
 
-    bool simulateSignalLoss(const QString &catalogId);
-    bool simulateSignalRestored(const QString &catalogId);
-    const QHash<QString, bool> &signalReadings() const;
-    bool removeSatelliteReading(const QString &catalogId);
+    bool refresh(const QDate &today, bool sampleSignal);
+    const QHash<QString, TelemetryReading> &readings() const;
 
     const TelemetryAlert *nextAlert() const;
     int pendingAlertCount() const;
     bool acknowledgeNextAlert();
 
 private:
-    bool simulateSignalChange(const QString &catalogId, bool online);
     const satellites::SatelliteCatalog &m_catalog;
-    QHash<QString, bool> m_signalReadings;
+    QHash<QString, TelemetryReading> m_readings;
     Queue<TelemetryAlert> m_alerts;
 };
 }

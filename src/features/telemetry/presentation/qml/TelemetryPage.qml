@@ -8,121 +8,104 @@ Page {
     required property var satelliteModel
     required property var telemetryModel
 
-    readonly property var satellites: satelliteModel.satellites
-    readonly property string selectedId:
-        satelliteCombo.currentIndex >= 0 &&
-        satelliteCombo.currentIndex < root.satellites.length
-        ? root.satellites[satelliteCombo.currentIndex].catalogId
-        : ""
-
+    readonly property var satellites: satelliteModel.satellites.filter(record => record.active)
+    readonly property var selectedSatellite:
+        satelliteCombo.currentIndex >= 0 && satelliteCombo.currentIndex < satellites.length
+        ? satellites[satelliteCombo.currentIndex]
+        : null
+    readonly property var reading:
+        selectedSatellite ? telemetryModel.readings[selectedSatellite.catalogId] : null
     readonly property var alert: telemetryModel.nextAlert
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
-        spacing: 20
+        spacing: 16
 
         Label {
-            text: "Telemetry"
+            text: qsTr("Telemetry")
             font.pixelSize: 26
             font.bold: true
         }
 
         GroupBox {
-            title: "Signal Simulator"
+            title: qsTr("Satellite status")
             Layout.fillWidth: true
 
             contentItem: ColumnLayout {
-                spacing: 12
-
-                Label {
-                    text: "Select Satellite"
-                }
+                spacing: 8
 
                 ComboBox {
                     id: satelliteCombo
 
+                    visible: root.satellites.length > 0
                     Layout.fillWidth: true
-                    model: root.satellites
-                    textRole: "name"
-                    valueRole: "catalogId"
-                }
-
-                Label {
-                    visible: root.selectedId !== ""
-
-                    text: "Signal Status: " +
-                          (root.telemetryModel.signalReadings[root.selectedId]
-                           || "No reading yet")
+                    model: root.satellites.map(record => record.catalogId + " · " + record.name)
                 }
 
                 Label {
                     visible: root.satellites.length === 0
-                    text: "Please add a satellite first."
+                    text: qsTr("Add or activate a satellite to monitor it.")
                 }
 
-                RowLayout {
-                    Button {
-                        text: "Simulate Signal Loss"
-                        enabled: root.selectedId !== ""
-                        onClicked: root.telemetryModel.simulateSignalLoss(root.selectedId)
-                    }
+                Label {
+                    visible: root.selectedSatellite !== null
+                    text: root.selectedSatellite && root.selectedSatellite.lastChargedOn
+                          ? qsTr("Last charged: %1").arg(root.selectedSatellite.lastChargedOn)
+                          : qsTr("Last charged: Unknown")
+                }
 
-                    Button {
-                        text: "Simulate Signal Restored"
-                        enabled: root.selectedId !== ""
-                        onClicked: root.telemetryModel.simulateSignalRestored(root.selectedId)
-                    }
+                Label {
+                    visible: root.selectedSatellite !== null
+                    text: root.reading && root.reading.batteryPercent >= 0
+                          ? qsTr("Estimated battery: %1%").arg(root.reading.batteryPercent)
+                          : qsTr("Estimated battery: Unknown")
+                }
+
+                Label {
+                    visible: root.selectedSatellite !== null
+                    text: qsTr("Demo signal: %1").arg(root.reading
+                          ? (root.reading.signalOnline ? qsTr("Online") : qsTr("Offline"))
+                          : qsTr("Waiting for reading"))
                 }
             }
         }
 
         GroupBox {
-            title: "Pending Alerts"
+            title: qsTr("Pending alerts (%1)").arg(root.telemetryModel.pendingAlertCount)
             Layout.fillWidth: true
 
             contentItem: ColumnLayout {
-                spacing: 10
-
-                Label {
-                    text: "Total Alerts: " + root.telemetryModel.pendingAlertCount
-                    font.bold: true
-                    font.pixelSize: 16
-                }
+                spacing: 8
 
                 Label {
                     visible: root.telemetryModel.pendingAlertCount === 0
-                    text: "No pending alerts."
+                    text: qsTr("No pending alerts.")
                 }
 
                 ColumnLayout {
                     visible: root.telemetryModel.pendingAlertCount > 0
-                    spacing: 8
+                    Layout.fillWidth: true
 
                     Label {
-                        text: "Satellite: " + (root.alert.satelliteName || "")
-                    }
-
-                    Label {
-                        text: "Catalog ID: " + (root.alert.catalogId || "")
-                    }
-
-                    Label {
-                        text: "Event: " + (root.alert.eventName || "")
-                    }
-
-                    Label {
-                        text: "Severity: " + (root.alert.severity || "")
-                        color: root.alert.severity === "Critical" ? "#dc2626" : palette.text
+                        text: qsTr("%1 · %2").arg(root.alert.severity || "").arg(root.alert.eventName || "")
                         font.bold: true
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                     }
 
                     Label {
-                        text: "Time: " + (root.alert.createdAt || "")
+                        text: qsTr("%1 · %2").arg(root.alert.catalogId || "").arg(root.alert.satelliteName || "")
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Label {
+                        text: root.alert.createdAt || ""
                     }
 
                     Button {
-                        text: "Acknowledge Alert"
+                        text: qsTr("Acknowledge alert")
                         onClicked: root.telemetryModel.acknowledgeNextAlert()
                     }
                 }

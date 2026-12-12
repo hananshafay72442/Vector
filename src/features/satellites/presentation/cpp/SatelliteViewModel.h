@@ -23,7 +23,8 @@ public:
         const QString &name,
         const QString &launchDate,
         const QString &orbitType,
-        bool active
+        bool active,
+        const QString &lastChargedOn
     );
 
     Q_INVOKABLE QVariantMap findById(const QString &catalogId) const;
@@ -33,14 +34,15 @@ public:
         const QString &name,
         const QString &launchDate,
         const QString &orbitType,
-        bool active
+        bool active,
+        const QString &lastChargedOn
     );
 
     Q_INVOKABLE QString deleteSatellite(const QString &catalogId);
 
 signals:
     void catalogChanged();
-    void satelliteDeleted(const QString &catalogId);
+
 private:
     SatelliteCatalog &m_catalog;
 };
