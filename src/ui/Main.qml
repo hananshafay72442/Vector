@@ -19,6 +19,59 @@ ApplicationWindow {
     visible: true
     title: qsTr("Satellite Management System")
 
+    color: workspaceColors.canvas
+    palette.window: workspaceColors.canvas
+    palette.windowText: workspaceColors.text
+    palette.base: workspaceColors.surface
+    palette.alternateBase: workspaceColors.canvas
+    palette.text: workspaceColors.text
+    palette.placeholderText: workspaceColors.muted
+    palette.button: workspaceColors.surface
+    palette.buttonText: workspaceColors.text
+    palette.highlight: workspaceColors.accent
+    palette.highlightedText: "#ffffff"
+    palette.mid: workspaceColors.border
+
+    QtObject {
+        id: workspaceColors
+
+        readonly property color canvas: "#f6f7fa"
+        readonly property color surface: "#ffffff"
+        readonly property color border: "#dde2ea"
+        readonly property color text: "#192133"
+        readonly property color muted: "#566277"
+        readonly property color accent: "#5145c5"
+        readonly property color positive: "#176749"
+        readonly property color warning: "#865105"
+        readonly property color danger: "#a42939"
+    }
+
+    component SidebarButton: RippleButton {
+        id: navButton
+
+        Layout.fillWidth: true
+        implicitHeight: 42
+        leftPadding: 15
+        variant: RippleButton.Quiet
+        labelAlignment: Text.AlignLeft
+        accent: highlighted ? "#edeafd" : "transparent"
+        rippleColor: highlighted ? "#e0dbfb" : "#f0eefb"
+        labelColor: highlighted ? workspaceColors.accent : workspaceColors.text
+        font.weight: highlighted ? Font.DemiBold : Font.Medium
+        Accessible.description: highlighted ? qsTr("Current page") : ""
+
+        Rectangle {
+            visible: navButton.highlighted
+            width: 3
+            height: 16
+            radius: 1.5
+            anchors.left: parent.left
+            anchors.leftMargin: 5
+            anchors.verticalCenter: parent.verticalCenter
+            color: workspaceColors.accent
+        }
+    }
+
     StackView {
         id: stackView
         anchors.fill: parent
@@ -53,35 +106,54 @@ ApplicationWindow {
         id: workspaceComponent
 
         Page {
+            background: Rectangle { color: workspaceColors.canvas }
+
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
 
-                Frame {
-                    Layout.preferredWidth: 160
+                Rectangle {
+                    Layout.preferredWidth: 184
                     Layout.fillHeight: true
-                    padding: 12
+                    color: workspaceColors.surface
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        width: 1
+                        color: workspaceColors.border
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent
-                        spacing: 8
+                        anchors.margins: 12
+                        spacing: 6
 
-                        Button {
+                        Label {
                             Layout.fillWidth: true
+                            Layout.leftMargin: 14
+                            Layout.topMargin: 8
+                            Layout.bottomMargin: 16
+                            text: qsTr("Vector")
+                            color: workspaceColors.text
+                            font.pixelSize: 23
+                            font.weight: Font.DemiBold
+                        }
+
+                        SidebarButton {
                             text: qsTr("Dashboard")
                             highlighted: pages.currentIndex === 0
                             onClicked: pages.currentIndex = 0
                         }
 
-                        Button {
-                            Layout.fillWidth: true
+                        SidebarButton {
                             text: qsTr("Satellites")
                             highlighted: pages.currentIndex === 1
                             onClicked: pages.currentIndex = 1
                         }
 
-                        Button {
-                            Layout.fillWidth: true
+                        SidebarButton {
                             text: qsTr("Telemetry")
                             highlighted: pages.currentIndex === 2
                             onClicked: pages.currentIndex = 2
@@ -91,8 +163,21 @@ ApplicationWindow {
                             Layout.fillHeight: true
                         }
 
-                        Button {
+                        Rectangle {
                             Layout.fillWidth: true
+                            Layout.leftMargin: 6
+                            Layout.rightMargin: 6
+                            Layout.bottomMargin: 3
+                            implicitHeight: 1
+                            color: workspaceColors.border
+                        }
+
+                        RippleButton {
+                            Layout.fillWidth: true
+                            implicitHeight: 42
+                            variant: RippleButton.Quiet
+                            labelAlignment: Text.AlignLeft
+                            labelColor: workspaceColors.muted
                             text: qsTr("Log out")
                             onClicked: root.auth.logout()
                         }
@@ -108,27 +193,28 @@ ApplicationWindow {
                     DashboardPage {
                         auth: root.auth
                         dashboardModel: root.dashboardModel
+                        colors: workspaceColors
                     }
 
                     Page {
+                        background: Rectangle { color: workspaceColors.canvas }
+
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: 24
-                            spacing: 20
+                            anchors.margins: 26
+                            spacing: 18
 
                             Label {
                                 text: qsTr("Satellites")
-                                font.pixelSize: 26
-                                font.bold: true
+                                color: workspaceColors.text
+                                font.pixelSize: 28
+                                font.weight: Font.DemiBold
                             }
 
                             SatellitePanel {
                                 Layout.fillWidth: true
                                 satelliteModel: root.satelliteModel
-                            }
-
-                            Item {
-                                Layout.fillHeight: true
+                                colors: workspaceColors
                             }
                         }
                     }
@@ -136,6 +222,7 @@ ApplicationWindow {
                     TelemetryPage {
                         satelliteModel: root.satelliteModel
                         telemetryModel: root.telemetryModel
+                        colors: workspaceColors
                     }
                 }
             }

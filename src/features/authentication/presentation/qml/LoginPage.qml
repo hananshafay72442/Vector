@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Vector
 
 Page
 {
@@ -29,12 +30,28 @@ Page
             inputMethodHints: Qt.ImhEmailCharactersOnly
         }
 
-        TextField {
-            id: passwordField
-
+        RowLayout {
             Layout.fillWidth: true
-            placeholderText: "Password"
-            echoMode: TextInput.Password
+            spacing: 8
+
+            TextField {
+                id: passwordField
+
+                Layout.fillWidth: true
+                placeholderText: qsTr("Password")
+                echoMode: passwordFieldVisibility.checked ? TextInput.Normal : TextInput.Password
+                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                                | Qt.ImhNoAutoUppercase
+            }
+
+            RippleButton {
+                id: passwordFieldVisibility
+
+                variant: RippleButton.Quiet
+                checkable: true
+                text: checked ? qsTr("Hide") : qsTr("Show")
+                Accessible.name: checked ? qsTr("Hide password") : qsTr("Show password")
+            }
         }
 
         CheckBox {
@@ -50,7 +67,7 @@ Page
             wrapMode: Text.WordWrap
         }
 
-        Button {
+        RippleButton {
             Layout.fillWidth: true
             text: qsTr("Login")
 
@@ -70,9 +87,9 @@ Page
                 text: "Don't have an account?"
             }
 
-            Button {
+            RippleButton {
+                variant: RippleButton.Quiet
                 text: "Register"
-                flat: true
 
                 onClicked: root.registrationRequested()
             }

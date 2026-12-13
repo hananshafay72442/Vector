@@ -76,6 +76,7 @@ qt_add_qml_module(appVector
     VERSION 1.0
     QML_FILES
         src/ui/Main.qml
+        src/ui/components/RippleButton.qml
         src/features/authentication/presentation/qml/LoginPage.qml
         src/features/authentication/presentation/qml/RegistrationPage.qml
         src/features/dashboard/presentation/qml/components/SummaryCard.qml

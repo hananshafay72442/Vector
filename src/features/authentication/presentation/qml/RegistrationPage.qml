@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Vector
 
 Page {
     id: root
@@ -38,20 +39,52 @@ Page {
             inputMethodHints: Qt.ImhEmailCharactersOnly
         }
 
-        TextField {
-            id: passwordField
-
+        RowLayout {
             Layout.fillWidth: true
-            placeholderText: "Password"
-            echoMode: TextInput.Password
+            spacing: 8
+
+            TextField {
+                id: passwordField
+
+                Layout.fillWidth: true
+                placeholderText: qsTr("Password")
+                echoMode: passwordFieldVisibility.checked ? TextInput.Normal : TextInput.Password
+                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                                | Qt.ImhNoAutoUppercase
+            }
+
+            RippleButton {
+                id: passwordFieldVisibility
+
+                variant: RippleButton.Quiet
+                checkable: true
+                text: checked ? qsTr("Hide") : qsTr("Show")
+                Accessible.name: checked ? qsTr("Hide password") : qsTr("Show password")
+            }
         }
 
-        TextField {
-            id: confirmPasswordField
-
+        RowLayout {
             Layout.fillWidth: true
-            placeholderText: "Confirm Password"
-            echoMode: TextInput.Password
+            spacing: 8
+
+            TextField {
+                id: confirmPasswordField
+
+                Layout.fillWidth: true
+                placeholderText: qsTr("Confirm Password")
+                echoMode: confirmPasswordFieldVisibility.checked ? TextInput.Normal : TextInput.Password
+                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                                | Qt.ImhNoAutoUppercase
+            }
+
+            RippleButton {
+                id: confirmPasswordFieldVisibility
+
+                variant: RippleButton.Quiet
+                checkable: true
+                text: checked ? qsTr("Hide") : qsTr("Show")
+                Accessible.name: checked ? qsTr("Hide password confirmation") : qsTr("Show password confirmation")
+            }
         }
 
         Label {
@@ -69,9 +102,9 @@ Page {
             wrapMode: Text.WordWrap
         }
 
-        Button {
+        RippleButton {
             Layout.fillWidth: true
-            text: "Create Account"
+            text: qsTr("Create Account")
 
             onClicked: {
                 root.registrationAttempted = true
@@ -97,9 +130,9 @@ Page {
                 text: "Already have an account?"
             }
 
-            Button {
+            RippleButton {
+                variant: RippleButton.Quiet
                 text: "Login"
-                flat: true
 
                 onClicked: root.loginRequested()
             }

@@ -1,11 +1,14 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Templates as T
+import Vector
 
 ColumnLayout {
     id: root
 
     required property var satelliteModel
+    required property var colors
     readonly property int pageSize: 5
     readonly property var records: root.satelliteModel.satellites
     readonly property int pageCount: Math.max(1, Math.ceil(records.length / pageSize))
@@ -33,43 +36,57 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
+    T.Frame {
         Layout.fillWidth: true
+        padding: 12
+        implicitHeight: implicitContentHeight + topPadding + bottomPadding
 
-        TextField {
-            id: searchId
-            Layout.fillWidth: true
-            placeholderText: qsTr("Enter catalog ID")
-            onAccepted: {
-                if (text.trim().length > 0)
-                    root.search()
-            }
+        background: Rectangle {
+            radius: 10
+            color: root.colors.surface
+            border.color: root.colors.border
         }
 
-        Button {
-            text: qsTr("Search")
-            enabled: searchId.text.trim().length > 0
-            onClicked: root.search()
-        }
+        contentItem: RowLayout {
+            spacing: 8
 
-        Button {
-            text: qsTr("Undo last edit")
-            enabled: root.satelliteModel.canUndoEdit
-            onClicked: {
-                const result = root.satelliteModel.undoLastEdit()
-                if (result.catalogId) {
-                    root.showSatellite(result.catalogId)
-                    root.message = qsTr("Last edit to %1 undone.").arg(result.catalogId)
-                } else {
-                    root.message = result.error || ""
+            TextField {
+                id: searchId
+                Layout.fillWidth: true
+                Layout.minimumWidth: 105
+                placeholderText: qsTr("Enter catalog ID")
+                onAccepted: {
+                    if (text.trim().length > 0)
+                        root.search()
                 }
             }
-        }
 
-        Button {
-            text: qsTr("Add satellite")
-            highlighted: true
-            onClicked: editor.openFor({})
+            RippleButton {
+                variant: RippleButton.Secondary
+                text: qsTr("Search")
+                enabled: searchId.text.trim().length > 0
+                onClicked: root.search()
+            }
+
+            RippleButton {
+                variant: RippleButton.Secondary
+                text: qsTr("Undo last edit")
+                enabled: root.satelliteModel.canUndoEdit
+                onClicked: {
+                    const result = root.satelliteModel.undoLastEdit()
+                    if (result.catalogId) {
+                        root.showSatellite(result.catalogId)
+                        root.message = qsTr("Last edit to %1 undone.").arg(result.catalogId)
+                    } else {
+                        root.message = result.error || ""
+                    }
+                }
+            }
+
+            RippleButton {
+                text: qsTr("Add satellite")
+                onClicked: editor.openFor({})
+            }
         }
     }
 
@@ -77,6 +94,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: text.length > 0
         text: root.message
+        color: root.colors.text
         wrapMode: Text.WordWrap
     }
 
@@ -96,46 +114,64 @@ ColumnLayout {
 
         onModelChanged: positionViewAtBeginning()
 
-        delegate: Frame {
+        delegate: T.Frame {
             id: satelliteRow
 
             required property var modelData
 
             width: satelliteList.width
-            padding: 8
+            implicitHeight: implicitContentHeight + topPadding + bottomPadding
+            padding: 11
 
-            RowLayout {
-                anchors.fill: parent
+            background: Rectangle {
+                radius: 9
+                color: root.colors.surface
+                border.color: root.colors.border
+            }
+
+            contentItem: RowLayout {
+                spacing: 8
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 3
 
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("%1 · %2")
-                            .arg(satelliteRow.modelData.catalogId)
-                            .arg(satelliteRow.modelData.name)
-                        font.bold: true
+                        text: satelliteRow.modelData.name
+                        color: root.colors.text
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
 
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("Launched %1 · %2 · %3")
-                            .arg(satelliteRow.modelData.launchDate)
+                        text: qsTr("%1 · %2 · Launched %3")
+                            .arg(satelliteRow.modelData.catalogId)
                             .arg(satelliteRow.modelData.orbitType)
-                            .arg(satelliteRow.modelData.active ? qsTr("Active") : qsTr("Inactive"))
+                            .arg(satelliteRow.modelData.launchDate)
+                        color: root.colors.muted
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                 }
 
-                Button {
+                Label {
+                    Layout.minimumWidth: implicitWidth
+                    text: satelliteRow.modelData.active ? qsTr("Active") : qsTr("Inactive")
+                    color: root.colors.muted
+                    font.pixelSize: 13
+                }
+
+                RippleButton {
+                    variant: RippleButton.Secondary
                     text: qsTr("Edit")
                     onClicked: editor.openFor(satelliteRow.modelData)
                 }
 
-                Button {
+                RippleButton {
+                    variant: RippleButton.Danger
                     text: qsTr("Delete")
                     onClicked: {
                         deleteDialog.catalogId = satelliteRow.modelData.catalogId
@@ -151,6 +187,7 @@ ColumnLayout {
             anchors.centerIn: parent
             visible: satelliteList.count === 0
             text: qsTr("No satellites yet.")
+            color: root.colors.muted
         }
 
         ScrollBar.vertical: ScrollBar { }
@@ -160,7 +197,8 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         visible: root.records.length > 0
 
-        Button {
+        RippleButton {
+            variant: RippleButton.Secondary
             text: qsTr("Previous")
             enabled: root.pageIndex > 0
             onClicked: root.pageIndex -= 1
@@ -168,9 +206,11 @@ ColumnLayout {
 
         Label {
             text: qsTr("Page %1 of %2").arg(root.pageIndex + 1).arg(root.pageCount)
+            color: root.colors.muted
         }
 
-        Button {
+        RippleButton {
+            variant: RippleButton.Secondary
             text: qsTr("Next")
             enabled: root.pageIndex + 1 < root.pageCount
             onClicked: root.pageIndex += 1
@@ -246,15 +286,17 @@ ColumnLayout {
                 }
 
                 Label { text: qsTr("Launch date") }
-                Button {
+                RippleButton {
                     Layout.fillWidth: true
+                    variant: RippleButton.Secondary
                     text: editor.launchDate || qsTr("Choose date")
                     onClicked: datePicker.openFor(false)
                 }
 
                 Label { text: qsTr("Last charged") }
-                Button {
+                RippleButton {
                     Layout.fillWidth: true
+                    variant: RippleButton.Secondary
                     text: editor.chargeDate || qsTr("Choose date (optional)")
                     enabled: editor.launchDate.length > 0
                     onClicked: datePicker.openFor(true)
@@ -284,14 +326,14 @@ ColumnLayout {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
 
-                Button {
+                RippleButton {
+                    variant: RippleButton.Secondary
                     text: qsTr("Cancel")
                     onClicked: editor.reject()
                 }
 
-                Button {
+                RippleButton {
                     text: qsTr("Save")
-                    highlighted: true
                     onClicked: editor.save()
                 }
             }
@@ -397,7 +439,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 234
                 year: yearBox.value
-                month: monthBox.currentIndex
+                month: Math.max(0, monthBox.currentIndex)
                 spacing: 4
 
                 delegate: Button {
@@ -421,7 +463,8 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
 
-                Button {
+                RippleButton {
+                    variant: RippleButton.Quiet
                     text: qsTr("Clear date")
                     visible: datePicker.pickingChargeDate && editor.chargeDate.length > 0
                     onClicked: datePicker.choose("")
@@ -431,7 +474,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
 
-                Button {
+                RippleButton {
+                    variant: RippleButton.Secondary
                     text: qsTr("Cancel")
                     onClicked: datePicker.reject()
                 }
@@ -450,10 +494,23 @@ ColumnLayout {
         width: 360
         modal: true
         title: qsTr("Delete %1?").arg(deleteDialog.catalogId)
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        onOpened: cancelDelete.forceActiveFocus()
 
-        Component.onCompleted: standardButton(Dialog.Ok).text = qsTr("Delete satellite")
-        onOpened: standardButton(Dialog.Cancel).forceActiveFocus()
+        footer: DialogButtonBox {
+            RippleButton {
+                id: cancelDelete
+
+                variant: RippleButton.Secondary
+                text: qsTr("Cancel")
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+
+            RippleButton {
+                variant: RippleButton.Danger
+                text: qsTr("Delete satellite")
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+        }
 
         contentItem: Label {
             text: qsTr("%1 will be permanently deleted.").arg(deleteDialog.satelliteName)
