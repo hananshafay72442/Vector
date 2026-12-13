@@ -1,0 +1,86 @@
+name: Build Vector for Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vector-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out Vector
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Qt 6.8.3 and MinGW 13.1
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --disable-pip-version-check aqtinstall==3.3.0
+          python -m aqt install-qt -O C:\Qt windows desktop 6.8.3 win64_mingw
+          python -m aqt install-tool -O C:\Qt windows desktop tools_mingw1310 qt.tools.win64_mingw1310
+          'C:\Qt\Tools\mingw1310_64\bin' >> $env:GITHUB_PATH
+          'C:\Qt\6.8.3\mingw_64\bin' >> $env:GITHUB_PATH
+
+      - name: Download and verify the 64-bit libsodium library
+        run: |
+          $url = 'https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22-mingw.tar.gz'
+          Invoke-WebRequest -Uri $url -OutFile sodium.tar.gz -MaximumRetryCount 3 -RetryIntervalSec 5
+          $expected = '1d99e0afaf27bce664249232e9dc628ae6bb7b49f0ab53ad6db372b028a35d9d'
+          if ((Get-FileHash sodium.tar.gz -Algorithm SHA256).Hash -ne $expected) {
+            throw 'The libsodium archive failed its SHA-256 check.'
+          }
+          tar.exe -xzf sodium.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract libsodium.' }
+          Get-Item libsodium-win64/include/sodium.h, libsodium-win64/lib/libsodium.a
+
+      - name: Configure the release build
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe
+          -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64
+          -DCMAKE_CXX_FLAGS=-DSODIUM_STATIC
+          "-DLIBSODIUM_ROOT=$env:GITHUB_WORKSPACE/libsodium-win64"
+
+      - name: Compile Vector
+        run: cmake --build build --target appVector --parallel 2
+
+      - name: Package Vector and its Qt dependencies
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item build/appVector.exe dist/appVector.exe
+          windeployqt.exe --release --compiler-runtime --qmldir src dist/appVector.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed.' }
+          Get-Item dist/Qt6Quick.dll, dist/platforms/qwindows.dll
+
+      - name: Check that the packaged app starts without the Qt SDK on PATH
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_QUICK_BACKEND = 'software'
+          $app = Start-Process -FilePath "$PWD\dist\appVector.exe" -WorkingDirectory "$PWD\dist" -PassThru
+          if ($app.WaitForExit(8000)) {
+            throw "Vector exited during startup with code $($app.ExitCode)."
+          }
+          $app.Kill()
+
+      - name: Upload the Windows ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Vector-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
