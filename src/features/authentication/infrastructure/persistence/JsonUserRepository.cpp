@@ -1,5 +1,8 @@
 #include "JsonUserRepository.h"
 
+#include "../../domain/UserEmailTree.h"
+
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -7,9 +10,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QList>
+#include <QLockFile>
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -17,6 +23,22 @@ namespace satellite::authentication
 {
 namespace
 {
+struct UsersFileState
+{
+    bool exists;
+    qint64 size;
+    QDateTime lastModified;
+    QDateTime metadataChanged;
+
+    bool operator==(const UsersFileState &) const = default;
+};
+
+UsersFileState usersFileState(const QString &path)
+{
+    const QFileInfo file(path);
+    return {file.exists(), file.size(), file.lastModified(), file.metadataChangeTime()};
+}
+
 // File handling
 QJsonArray readUsers(const QString& filePath)
 {
@@ -108,7 +130,25 @@ bool writeUsers(const QString& filePath, const QJsonArray& users)
 
     return file.commit();
 }
+
+void insertBalanced(UserEmailTree &tree, const QList<User> &users, qsizetype begin, qsizetype end)
+{
+    if (begin >= end)
+        return;
+
+    const qsizetype middle = begin + (end - begin) / 2;
+    tree.insert(users.at(middle));
+    insertBalanced(tree, users, begin, middle);
+    insertBalanced(tree, users, middle + 1, end);
 }
+}
+
+struct JsonUserRepository::EmailIndex
+{
+    UsersFileState fileState;
+    QJsonArray users;
+    UserEmailTree byEmail;
+};
 
 // IUserRepository Implementation
 JsonUserRepository::JsonUserRepository(QString filePath)
@@ -134,30 +174,63 @@ JsonUserRepository::JsonUserRepository(QString filePath)
         throw std::runtime_error("Could not create users storage directory.");
 }
 
-std::optional<User> JsonUserRepository::findByEmail(
-    const QString& email
-) const
+JsonUserRepository::~JsonUserRepository() = default;
+
+void JsonUserRepository::refreshEmailIndex() const
 {
-    const QString normalizedEmail =
-        email.trimmed().toLower();
+    const UsersFileState currentState = usersFileState(m_filePath);
+    if (m_emailIndex && m_emailIndex->fileState == currentState)
+        return;
 
-    const QJsonArray users = readUsers(m_filePath);
+    auto index = std::make_unique<EmailIndex>();
+    index->fileState = currentState;
+    index->users = readUsers(m_filePath);
 
-    for (const QJsonValue& value : users)
+    const QJsonArray &users = index->users;
+    QList<User> sortedUsers;
+    sortedUsers.reserve(users.size());
+    for (const QJsonValue &value : users)
     {
         if (!value.isObject())
             throw std::runtime_error("Invalid user record in JSON file.");
 
-        User user = userFromJson(value.toObject());
-
-        if (user.email().compare(
-                normalizedEmail,
-                Qt::CaseInsensitive
-            ) == 0)
-        {
-            return user;
-        }
+        sortedUsers.append(userFromJson(value.toObject()));
     }
+
+    const auto emailKey = [](const User &user) {
+        return UserEmailTree::keyForEmail(user.email());
+    };
+
+    // Keep the first record if a legacy file contains duplicate emails.
+    std::stable_sort(
+        sortedUsers.begin(),
+        sortedUsers.end(),
+        [&emailKey](const User &left, const User &right) {
+            return emailKey(left) < emailKey(right);
+        }
+    );
+    sortedUsers.erase(
+        std::unique(
+            sortedUsers.begin(),
+            sortedUsers.end(),
+            [&emailKey](const User &left, const User &right) {
+                return emailKey(left) == emailKey(right);
+            }
+        ),
+        sortedUsers.end()
+    );
+
+    insertBalanced(index->byEmail, sortedUsers, 0, sortedUsers.size());
+    m_emailIndex = std::move(index);
+}
+
+std::optional<User> JsonUserRepository::findByEmail(const QString &email) const
+{
+    const std::lock_guard indexLock(m_indexMutex);
+    refreshEmailIndex();
+
+    if (const User *user = m_emailIndex->byEmail.search(UserEmailTree::keyForEmail(email)))
+        return *user;
 
     return std::nullopt;
 }
@@ -181,10 +254,24 @@ std::optional<User> JsonUserRepository::findById(const QUuid &id) const
 
 bool JsonUserRepository::add(const User& user)
 {
-    QJsonArray users = readUsers(m_filePath);
+    const std::lock_guard indexLock(m_indexMutex);
+    QLockFile fileLock(m_filePath + QStringLiteral(".lock"));
+    if (!fileLock.tryLock(0))
+        return false;
 
-    users.append(userToJson(user));
+    refreshEmailIndex();
+    if (m_emailIndex->byEmail.search(UserEmailTree::keyForEmail(user.email())))
+        return false;
 
-    return writeUsers(m_filePath, users);
+    // Keep the staged change out of the cache until the file save succeeds.
+    auto index = std::move(m_emailIndex);
+    index->byEmail.insert(user);
+    index->users.append(userToJson(user));
+    if (!writeUsers(m_filePath, index->users))
+        return false;
+
+    index->fileState = usersFileState(m_filePath);
+    m_emailIndex = std::move(index);
+    return true;
 }
 }

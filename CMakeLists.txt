@@ -69,6 +69,7 @@ qt_add_executable(appVector
     src/features/telemetry/presentation/cpp/TelemetryViewModel.h
     src/features/telemetry/presentation/cpp/TelemetryViewModel.cpp
     src/core/data_structures/Stack.h
+    src/features/authentication/domain/UserEmailTree.h
 )
 
 qt_add_qml_module(appVector

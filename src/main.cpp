@@ -20,7 +20,7 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-
+    
     QCoreApplication::setOrganizationName("Vector");
     QCoreApplication::setApplicationName("Vector");
 
