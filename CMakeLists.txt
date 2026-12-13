@@ -48,9 +48,7 @@ qt_add_executable(appVector
     src/features/dashboard/presentation/cpp/DashboardViewModel.h
     src/features/dashboard/presentation/cpp/DashboardViewModel.cpp
     src/features/satellites/domain/Satellite.h
-    src/features/satellites/domain/Satellite.cpp
     src/features/satellites/domain/SatelliteTree.h
-    src/features/satellites/domain/SatelliteTree.cpp
     src/features/satellites/application/ISatelliteStorage.h
     src/features/satellites/infrastructure/persistence/JsonSatelliteStorage.h
     src/features/satellites/infrastructure/persistence/JsonSatelliteStorage.cpp
@@ -70,6 +68,11 @@ qt_add_executable(appVector
     src/features/telemetry/presentation/cpp/TelemetryViewModel.cpp
     src/core/data_structures/Stack.h
     src/features/authentication/domain/UserEmailTree.h
+    src/features/launcher/domain/Launch.h
+    src/features/launcher/application/LaunchService.h
+    src/features/launcher/application/LaunchService.cpp
+    src/features/launcher/presentation/cpp/LaunchViewModel.h
+    src/features/launcher/presentation/cpp/LaunchViewModel.cpp
 )
 
 qt_add_qml_module(appVector
@@ -84,6 +87,7 @@ qt_add_qml_module(appVector
         src/features/dashboard/presentation/qml/DashboardPage.qml
         src/features/satellites/presentation/qml/SatellitePanel.qml
         src/features/telemetry/presentation/qml/TelemetryPage.qml
+        src/features/launcher/presentation/qml/LauncherPage.qml
     SOURCES
         src/features/authentication/presentation/cpp/AuthViewModel.cpp
         src/features/authentication/presentation/cpp/AuthViewModel.h

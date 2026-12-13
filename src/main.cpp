@@ -12,6 +12,8 @@
 #include "features/authentication/infrastructure/security/WindowsRememberedSessionStore.h"
 #include "features/authentication/presentation/cpp/AuthViewModel.h"
 #include "features/dashboard/presentation/cpp/DashboardViewModel.h"
+#include "features/launcher/application/LaunchService.h"
+#include "features/launcher/presentation/cpp/LaunchViewModel.h"
 #include "features/satellites/infrastructure/persistence/JsonSatelliteStorage.h"
 #include "features/satellites/presentation/cpp/SatelliteViewModel.h"
 #include "features/telemetry/application/TelemetryService.h"
@@ -20,7 +22,7 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    
+
     QCoreApplication::setOrganizationName("Vector");
     QCoreApplication::setApplicationName("Vector");
 
@@ -44,6 +46,23 @@ int main(int argc, char *argv[])
 
         satellite::telemetry::TelemetryService telemetryService(satelliteCatalog);
         satellite::telemetry::TelemetryViewModel telemetryModel(telemetryService);
+
+        satellite::launcher::LaunchService launchService(satelliteCatalog);
+        satellite::launcher::LaunchViewModel launchModel(launchService);
+
+        QObject::connect(
+            &launchModel,
+            &satellite::launcher::LaunchViewModel::catalogChanged,
+            &satelliteModel,
+            &satellite::satellites::SatelliteViewModel::catalogChanged
+        );
+
+        QObject::connect(
+            &authViewModel,
+            &satellite::authentication::AuthViewModel::loggedOut,
+            &launchModel,
+            &satellite::launcher::LaunchViewModel::pause
+        );
 
         const auto refreshDashboard = [&dashboardViewModel, &satelliteCatalog, &telemetryModel]()
         {
@@ -83,7 +102,8 @@ int main(int argc, char *argv[])
             {"auth", QVariant::fromValue(static_cast<QObject *>(&authViewModel))},
             {"dashboardModel", QVariant::fromValue(static_cast<QObject *>(&dashboardViewModel))},
             {"satelliteModel", QVariant::fromValue(static_cast<QObject *>(&satelliteModel))},
-            {"telemetryModel", QVariant::fromValue(static_cast<QObject *>(&telemetryModel))}
+            {"telemetryModel", QVariant::fromValue(static_cast<QObject *>(&telemetryModel))},
+            {"launchModel", QVariant::fromValue(static_cast<QObject *>(&launchModel))}
         });
 
         QObject::connect(

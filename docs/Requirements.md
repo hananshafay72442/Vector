@@ -60,19 +60,3 @@ Telemetry is satellite status data, such as battery level or communication statu
 1. Update the selected reading and queue an alert with the satellite ID and name, event, severity, and creation time. Keep the latest simulated readings and pending alerts in memory. Show “No reading yet” until a value is simulated.
 2. Show the next alert and the pending count.
 3. Acknowledge the displayed alert to remove it. Show the next alert or an empty state.
-
-### Data structure — Max-heap
-
-Implement an array-backed priority queue in C++. Higher severity comes first. Break ties by insertion order. The root gives the next alert in **O(1)**. Adding an alert or removing the root takes **O(log n)**.
-
-**Demo** — Add Low Battery for A, then Signal Loss for B and C. Acknowledge them in order **B → C → A**.
-
-## Technical setup
-
-Use Qt 6 and CMake, QML for the interface, and C++20 for application logic and data structures.
-
-## Three-day plan
-
-- **Day 1** — Build CRUD, exact-ID search, and the sorted catalog. Verify records survive restart and the catalog stays sorted after deleting a node with two children.
-- **Day 2** — Implement the heap and event presets. Verify severity order and ties.
-- **Day 3** — Connect telemetry and alert views. Verify reading updates, acknowledgment, and the empty state.

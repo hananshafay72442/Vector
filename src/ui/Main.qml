@@ -10,6 +10,7 @@ ApplicationWindow {
     required property var dashboardModel
     required property var satelliteModel
     required property var telemetryModel
+    required property var launchModel
 
     width: 1100
     height: 700
@@ -159,6 +160,12 @@ ApplicationWindow {
                             onClicked: pages.currentIndex = 2
                         }
 
+                        SidebarButton {
+                            text: qsTr("Satellite Launcher")
+                            highlighted: pages.currentIndex === 3
+                            onClicked: pages.currentIndex = 3
+                        }
+
                         Item {
                             Layout.fillHeight: true
                         }
@@ -222,6 +229,11 @@ ApplicationWindow {
                     TelemetryPage {
                         satelliteModel: root.satelliteModel
                         telemetryModel: root.telemetryModel
+                        colors: workspaceColors
+                    }
+
+                    LauncherPage {
+                        launchModel: root.launchModel
                         colors: workspaceColors
                     }
                 }
