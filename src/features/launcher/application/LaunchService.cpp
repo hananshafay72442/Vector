@@ -118,7 +118,7 @@ namespace satellite::launcher
             if (queue->isEmpty())
                 continue;
 
-            m_flight = LaunchFlight{queue->peek(), m_random.bounded(10) == 5, 0, false, {}, {}};
+            m_flight = LaunchFlight{queue->peek(), m_random.bounded(10) > 5, 0, false, {}, {}};
             queue->dequeue();
             return true;
         }
